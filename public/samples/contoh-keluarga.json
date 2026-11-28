@@ -1,0 +1,118 @@
+{
+  "format": "silsilah",
+  "formatVersion": 2,
+  "meta": {
+    "title": "Keluarga Ahmad",
+    "createdAt": "2026-11-26T02:00:00Z",
+    "updatedAt": "2026-11-26T02:00:00Z",
+    "appVersion": "0.1.0"
+  },
+  "persons": [
+    {
+      "id": "p_kakek01",
+      "name": "Ahmad",
+      "clan": "Harahap",
+      "gender": "L",
+      "birthDate": "1940",
+      "deathDate": "2010"
+    },
+    {
+      "id": "p_nenek01",
+      "name": "Siti",
+      "clan": "Lubis",
+      "gender": "P",
+      "birthDate": "1945"
+    },
+    {
+      "id": "p_ayah001",
+      "name": "Budi",
+      "clan": "Harahap",
+      "gender": "L",
+      "birthDate": "1970"
+    },
+    {
+      "id": "p_paman01",
+      "name": "Joko",
+      "clan": "Harahap",
+      "gender": "L",
+      "birthDate": "1973"
+    },
+    {
+      "id": "p_ibu0001",
+      "name": "Rina",
+      "clan": "Siregar",
+      "gender": "P",
+      "birthDate": "1972"
+    },
+    {
+      "id": "p_anak001",
+      "name": "Andi",
+      "clan": "Harahap",
+      "gender": "L",
+      "birthDate": "2000"
+    },
+    {
+      "id": "p_kakaknk",
+      "name": "Hasan",
+      "clan": "Harahap",
+      "gender": "L",
+      "notes": "Kakak Ahmad; orang tua tidak tercatat"
+    }
+  ],
+  "relations": [
+    {
+      "id": "r_1",
+      "type": "spouse",
+      "from": "p_kakek01",
+      "to": "p_nenek01"
+    },
+    {
+      "id": "r_2",
+      "type": "parent",
+      "from": "p_kakek01",
+      "to": "p_ayah001"
+    },
+    {
+      "id": "r_3",
+      "type": "parent",
+      "from": "p_nenek01",
+      "to": "p_ayah001"
+    },
+    {
+      "id": "r_4",
+      "type": "parent",
+      "from": "p_kakek01",
+      "to": "p_paman01"
+    },
+    {
+      "id": "r_5",
+      "type": "parent",
+      "from": "p_nenek01",
+      "to": "p_paman01"
+    },
+    {
+      "id": "r_6",
+      "type": "spouse",
+      "from": "p_ayah001",
+      "to": "p_ibu0001"
+    },
+    {
+      "id": "r_7",
+      "type": "parent",
+      "from": "p_ayah001",
+      "to": "p_anak001"
+    },
+    {
+      "id": "r_8",
+      "type": "parent",
+      "from": "p_ibu0001",
+      "to": "p_anak001"
+    },
+    {
+      "id": "r_9",
+      "type": "sibling",
+      "from": "p_kakaknk",
+      "to": "p_kakek01"
+    }
+  ]
+}
