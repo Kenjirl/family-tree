@@ -4,6 +4,7 @@ import { cls } from './forms';
 import { icon, type IconName } from './icons';
 import { openAddPersonModal } from './modals/addPerson';
 import { theme } from './theme';
+import { t } from '../i18n';
 
 export interface EmptyStateHandlers {
   onLoadSample: () => void;
@@ -49,11 +50,11 @@ export function createEmptyState(ctx: AppContext, handlers: EmptyStateHandlers):
       h(
         'div',
         { class: 'flex flex-col gap-1.5' },
-        h('h2', { class: 'text-xl font-semibold text-stone-900' }, 'Mulai pohon keluarga Anda'),
+        h('h2', { class: 'text-xl font-semibold text-stone-900' }, t('empty.title')),
         h(
           'p',
           { class: 'text-sm text-stone-500' },
-          'Tambahkan orang pertama, lanjutkan dari file yang pernah diekspor, atau lihat contoh dulu.',
+          t('empty.text'),
         ),
       ),
       h(
@@ -67,16 +68,16 @@ export function createEmptyState(ctx: AppContext, handlers: EmptyStateHandlers):
             on: { click: () => openAddPersonModal(ctx) },
           },
           icon('plus', 16),
-          'Tambah orang pertama',
+          t('empty.addFirst'),
         ),
-        choice('Impor file', 'Excel, CSV (ZIP), JSON, atau PNG hasil ekspor', 'upload', handlers.onImport),
-        choice('Muat contoh', 'Keluarga Ahmad, 7 orang', 'tree', handlers.onLoadSample),
+        choice(t('empty.import'), t('empty.importHint'), 'upload', handlers.onImport),
+        choice(t('empty.sample'), t('empty.sampleHint'), 'tree', handlers.onLoadSample),
       ),
       h(
         'p',
         { class: 'flex items-center gap-1.5 text-xs text-stone-400' },
         icon('info', 13),
-        'Data hanya tersimpan di browser ini dan tidak dikirim ke mana pun.',
+        t('empty.privacy'),
       ),
     ),
   );

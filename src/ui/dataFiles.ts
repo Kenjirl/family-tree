@@ -6,21 +6,22 @@ import type { AppContext } from './context';
 import { importReportDialog } from './modals/importReport';
 import { unsavedDialog } from './modals/unsaved';
 import { toast } from './toast';
+import { t } from '../i18n';
 
 export type DataFormat = 'xlsx' | 'csv' | 'json';
 export type ImageFormat = 'png-data' | 'png' | 'svg';
 export type ExportFormat = DataFormat | ImageFormat;
 
 export const DATA_FORMAT_LABELS: Record<DataFormat, string> = {
-  xlsx: 'Excel (.xlsx)',
-  csv: 'CSV dalam ZIP (.zip)',
-  json: 'JSON (.json)',
+  xlsx: t('format.xlsx'),
+  csv: t('format.csv'),
+  json: t('format.json'),
 };
 
 export const IMAGE_FORMAT_LABELS: Record<ImageFormat, string> = {
-  'png-data': 'PNG (bisa diimpor ulang)',
-  png: 'PNG gambar saja',
-  svg: 'SVG (gambar vektor)',
+  'png-data': t('format.pngData'),
+  png: t('format.png'),
+  svg: t('format.svg'),
 };
 
 export function isReimportable(format: ExportFormat): boolean {
@@ -71,15 +72,15 @@ export async function exportData(ctx: AppContext, format: ExportFormat): Promise
     if (isReimportable(format) && ctx.store.tree === tree) ctx.store.markExported();
     toast(
       isReimportable(format)
-        ? `Diekspor sebagai ${fileName}`
-        : `Diekspor sebagai ${fileName} (hanya gambar; ekspor data agar bisa diimpor ulang)`,
+        ? t('export.done', { file: fileName })
+        : t('export.doneImage', { file: fileName }),
       'info',
       isReimportable(format) ? 2500 : 4500,
     );
     return true;
   } catch (error) {
     console.error(error);
-    toast('Ekspor gagal. Coba lagi atau pilih format lain.', 'error', 4000);
+    toast(t('export.failed'), 'error', 4000);
     return false;
   }
 }
@@ -105,16 +106,16 @@ export async function importFromFiles(ctx: AppContext, files: File[], askBeforeR
   });
   const ok = await importReportDialog(report);
   if (!ok || !report.tree) return;
-  if (askBeforeReplace && !(await confirmReplace(ctx, 'mengimpor file ini'))) return;
+  if (askBeforeReplace && !(await confirmReplace(ctx, t('action.importThisFile')))) return;
   ctx.selection.set(null);
   ctx.store.replace(report.tree, { dirty: false });
-  toast(`Diimpor: ${report.stats.persons} orang, ${report.stats.relations} relasi.`);
+  toast(t('import.done', { persons: report.stats.persons, relations: report.stats.relations }));
 }
 
 const ACCEPT = '.xlsx,.xls,.zip,.csv,.json,.png';
 
 export async function pickAndImport(ctx: AppContext): Promise<void> {
-  if (!(await confirmReplace(ctx, 'mengimpor file'))) return;
+  if (!(await confirmReplace(ctx, t('action.importFile')))) return;
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = ACCEPT;

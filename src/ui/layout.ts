@@ -3,6 +3,7 @@ import type { Drawer } from './context';
 import { icon } from './icons';
 import type { Observable } from './observable';
 import { isDesktop, onViewportChange } from './viewport';
+import { t } from '../i18n';
 
 export interface LayoutParts {
   toolbar: HTMLElement;
@@ -37,7 +38,7 @@ function bindPane(pane: HTMLElement, side: 'left' | 'right', open: Observable<bo
         'button',
         {
           class: 'ml-auto inline-flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100',
-          attrs: { type: 'button', 'aria-label': `Tutup ${title.toLowerCase()}` },
+          attrs: { type: 'button', 'aria-label': t('pane.close', { name: title.toLowerCase() }) },
           on: { click: () => drawer.set(null) },
         },
         icon('x', 18),
@@ -65,8 +66,8 @@ export function createLayout(parts: LayoutParts): AppLayout {
   // Cytoscape forces `position: relative` on its container, so position a wrapper instead.
   const canvas = h('div', { class: 'h-full w-full' });
 
-  bindPane(parts.sidebar, 'left', parts.showSidebar, parts.drawer, 'Anggota keluarga');
-  bindPane(parts.panel, 'right', parts.showPanel, parts.drawer, 'Detail');
+  bindPane(parts.sidebar, 'left', parts.showSidebar, parts.drawer, t('pane.members'));
+  bindPane(parts.panel, 'right', parts.showPanel, parts.drawer, t('pane.detail'));
   const backdrop = h('div', {
     class: 'fixed inset-0 z-30 hidden bg-stone-900/30 md:hidden',
     attrs: { 'aria-hidden': 'true' },
@@ -78,7 +79,7 @@ export function createLayout(parts: LayoutParts): AppLayout {
 
   const main = h(
     'main',
-    { class: 'canvas-grid relative min-w-0 flex-1', attrs: { 'aria-label': 'Kanvas pohon keluarga' } },
+    { class: 'canvas-grid relative min-w-0 flex-1', attrs: { 'aria-label': t('canvas.label') } },
     h('div', { class: 'absolute inset-0' }, canvas),
     parts.controls,
     parts.overlay,

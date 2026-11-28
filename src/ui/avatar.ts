@@ -1,6 +1,7 @@
 import type { Person } from '../model/types';
 import { h } from './dom';
 import { theme } from './theme';
+import { t } from '../i18n';
 
 export function clanBadge(clan: string, size: 'sm' | 'md' = 'sm'): HTMLElement {
   return h(
@@ -9,7 +10,7 @@ export function clanBadge(clan: string, size: 'sm' | 'md' = 'sm'): HTMLElement {
       class: `inline-flex shrink-0 items-center rounded-full bg-brand-50 font-medium text-brand-800 ring-1 ring-brand-200 ring-inset ${
         size === 'md' ? 'px-2 py-0.5 text-xs' : 'px-1.5 py-px text-[10px]'
       }`,
-      attrs: { title: `Marga ${clan}` },
+      attrs: { title: t('clan.badgeTitle', { clan }) },
     },
     clan,
   );

@@ -238,7 +238,7 @@ if includeSpouses: S = S ∪ spousesOf(setiap anggota S)
 
 ## 7. Antarmuka pengguna
 
-Bahasa antarmuka: **Bahasa Indonesia**. Kode, nama variabel, dan komentar: bahasa Inggris.
+Bahasa antarmuka: **English** (default) atau **Bahasa Indonesia**, lewat kamus `src/i18n` (lihat M10). Kode, nama variabel, dan komentar: bahasa Inggris.
 
 ### 7.1 Tata letak (desktop)
 
@@ -404,7 +404,7 @@ File(s) → deteksi format → parse → normalisasi → validasi → laporan �
 1. **Deteksi** dari ekstensi dan isi: `.json`, `.xlsx`/`.xls`, `.zip`, satu/beberapa `.csv`, `.png`. Tolak format lain dengan pesan jelas.
 2. **Parse** ke bentuk mentah (baris tabel / objek).
 3. **Normalisasi** ke `FamilyTree`: trim string, petakan nilai Indonesia → internal (§9.1), urutkan `from`/`to` untuk `spouse`/`sibling`, buat ID relasi yang kosong, hapus baris benar-benar kosong.
-4. **Validasi** (`src/model/validate.ts`), menghasilkan `{ errors: Issue[], warnings: Issue[] }`. Setiap `Issue` menyebut lokasi (sheet/file + nomor baris) dan pesan dalam Bahasa Indonesia.
+4. **Validasi** (`src/model/validate.ts`), menghasilkan `{ errors: Issue[], warnings: Issue[] }`. Setiap `Issue` menyebut lokasi (sheet/file + nomor baris) dan pesan dalam bahasa antarmuka yang dipilih.
 
    **Error (impor dibatalkan):**
    - `format`/`format_version` tidak dikenali, atau versi lebih baru dari yang didukung aplikasi ("File dibuat dengan versi Silsilah yang lebih baru").
@@ -508,7 +508,7 @@ Kerjakan berurutan. Setiap tahap selesai bila kriterianya terpenuhi, `npm run ty
 | M7 | Ekspor/impor data | JSON, XLSX, CSV-ZIP: ekspor & impor; laporan validasi; drag & drop; tes round-trip lolos untuk ketiganya, termasuk file XLSX yang diedit manual (fixture dengan header alias & ID angka). |
 | M8 | Ekspor gambar | PNG (dengan & tanpa data tersisip), SVG; impor PNG bersisip data; round-trip PNG lolos. |
 | M9 | Penyempurnaan | Undo/redo, responsif mobile (drawer), aksesibilitas modal, performa (500 orang tetap lancar), README cara deploy. |
-| M10 | Pilihan bahasa (rencana) | Pengaturan bahasa antarmuka **Indonesia / English** (default Indonesia, pilihan disimpan di `silsilah:ui`). Semua teks UI, pesan validasi, laporan impor, dan toast lewat kamus terjemahan (mis. `src/i18n/id.ts`, `en.ts`), bukan string langsung di komponen. Header kolom dan nilai di file XLSX/CSV **tidak** ikut diterjemahkan (kontrak format, §9.1). Tes: setiap kunci ada di kedua bahasa. |
+| M10 | Pilihan bahasa | Pengaturan bahasa antarmuka **Indonesia / English** (default English, pilihan disimpan di `silsilah:ui`; switch ID/EN di toolbar; ganti bahasa memuat ulang halaman dan memulihkan pohon dari autosave tanpa dialog, dan ditolak bila autosave tidak berfungsi). Semua teks UI, pesan validasi, laporan impor, dan toast lewat kamus terjemahan (mis. `src/i18n/id.ts`, `en.ts`), bukan string langsung di komponen. Header kolom dan nilai di file XLSX/CSV **tidak** ikut diterjemahkan (kontrak format, §9.1). Tes: setiap kunci ada di kedua bahasa. |
 
 ---
 

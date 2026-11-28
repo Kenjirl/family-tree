@@ -46,7 +46,7 @@ Sebelum menyatakan tugas selesai: `npm run typecheck` dan `npm test` harus lolos
 
 ## Konvensi
 
-- Teks antarmuka dalam **Bahasa Indonesia**; kode, nama, dan komentar dalam bahasa Inggris.
+- Teks antarmuka (UI, pesan validasi, laporan impor, toast) **lewat kamus i18n**: `t('kunci', { param })` dari `src/i18n`; tambah kunci di `src/i18n/id.ts` dan `en.ts` (typecheck + `tests/i18n.test.ts` menjaga keduanya lengkap). Header kolom/nilai di XLSX/CSV tidak diterjemahkan. Bahasa dimuat sekali saat start (`src/i18n/init.ts`, diimpor pertama di `main.ts`); ganti bahasa = simpan pilihan lalu reload, pohon pulih dari autosave tanpa dialog. Kode, nama, dan komentar dalam bahasa Inggris.
 - Styling dengan kelas Tailwind: netral `stone-*`, aksen `brand-*` (teal, di `src/styles.css`). Kelas tombol/input bersama ada di `cls` (`src/ui/forms.ts`); jangan menggabungkannya dengan kelas yang mengubah properti yang sama (mis. `inline-flex` + `hidden`). Warna untuk Cytoscape (dan warna inline lain) diambil dari `src/ui/theme.ts`; jangan hard-code warna di tempat lain.
 - File kecil dan terfokus. Satu modal per file di `src/ui/modals/`.
 - Pesan validasi untuk pengguna selalu menyebut lokasi (sheet/file + baris) dan cara memperbaikinya.
@@ -73,5 +73,5 @@ Kerjakan sesuai urutan M1–M10 di `docs/SPEC.md` §12. Catat progres di bagian 
 - [x] M6 Autosave & peringatan
 - [x] M7 Ekspor/impor data
 - [x] M8 Ekspor gambar
-- [ ] M9 Penyempurnaan — selesai: undo/redo, tampilan mobile, performa (diuji 3.000 orang), README; belum: aksesibilitas modal
-- [ ] M10 Pilihan bahasa Indonesia/English — **berikutnya**, lihat SPEC §12. Saat dikerjakan, ubah konvensi "teks antarmuka dalam Bahasa Indonesia" menjadi "lewat kamus i18n".
+- [x] M9 Penyempurnaan — undo/redo, tampilan mobile, performa (diuji 3.000 orang), README, aksesibilitas modal (focus trap, Esc, fokus kembali, latar `inert`, modal bertumpuk)
+- [x] M10 Pilihan bahasa Indonesia/English — switch ID/EN di toolbar (default EN), pilihan di `silsilah:ui`

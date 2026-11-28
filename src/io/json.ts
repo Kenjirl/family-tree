@@ -3,6 +3,7 @@ import type { FamilyTree, Person, Position, Relation } from '../model/types';
 import type { Issue } from '../model/validate';
 import { CURRENT_FORMAT_VERSION, FormatError, migrate } from './migrate';
 import type { NormalizeResult } from './normalize';
+import { t } from '../i18n';
 
 export function exportJson(tree: FamilyTree): string {
   return `${JSON.stringify(tree, null, 2)}\n`;
@@ -26,7 +27,7 @@ export function parseJsonTree(content: string, source: string): NormalizeResult 
   try {
     raw = JSON.parse(content.replace(/^\uFEFF/, ''));
   } catch {
-    return fail('file-unreadable', 'File JSON rusak atau tidak lengkap sehingga tidak dapat dibaca.');
+    return fail('file-unreadable', t('imp.jsonBroken'));
   }
   let data: Record<string, unknown>;
   try {
@@ -35,7 +36,7 @@ export function parseJsonTree(content: string, source: string): NormalizeResult 
     if (error instanceof FormatError) return fail(error.code, error.message);
     throw error;
   }
-  if (!Array.isArray(data.persons)) return fail('table-missing', 'Data "persons" tidak ditemukan di file JSON.');
+  if (!Array.isArray(data.persons)) return fail('table-missing', t('imp.jsonNoPersons'));
 
   const meta = (typeof data.meta === 'object' && data.meta !== null ? data.meta : {}) as Record<string, unknown>;
   const persons: Person[] = (data.persons as unknown[]).map((p) => {

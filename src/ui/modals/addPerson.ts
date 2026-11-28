@@ -6,9 +6,10 @@ import { cls, DATE_PLACEHOLDER, errorBox, field, genderSelect, textInput } from 
 import { clanField } from '../pickers';
 import { toast } from '../toast';
 import { openModal } from './modal';
+import { t } from '../../i18n';
 
 export function openAddPersonModal(ctx: AppContext): void {
-  const name = textInput({ placeholder: 'Nama lengkap', 'data-autofocus': true });
+  const name = textInput({ placeholder: t('field.fullName'), 'data-autofocus': true });
   const clan = clanField(() => ctx.store.tree, undefined);
   const gender = genderSelect();
   const birth = textInput({ placeholder: DATE_PLACEHOLDER });
@@ -19,8 +20,8 @@ export function openAddPersonModal(ctx: AppContext): void {
   const save = () => {
     const tree = ctx.store.tree;
     const id = newPersonId(new Set(tree.persons.map((p) => p.id)));
-    const message = tryApply(ctx.store, (t) =>
-      addPerson(t, {
+    const message = tryApply(ctx.store, (tree) =>
+      addPerson(tree, {
         id,
         name: name.value,
         clan: clan.value ?? clan.input.value,
@@ -34,7 +35,7 @@ export function openAddPersonModal(ctx: AppContext): void {
     if (message) return;
     modal.close();
     focusPerson(ctx, id);
-    toast(`${name.value.trim()} ditambahkan.`);
+    toast(t('person.added', { name: name.value.trim() }));
   };
 
   const form = h(
@@ -48,21 +49,21 @@ export function openAddPersonModal(ctx: AppContext): void {
         },
       },
     },
-    field('Nama', name),
-    field('Marga', clan.element),
-    field('Jenis kelamin', gender),
-    h('div', { class: 'grid grid-cols-2 gap-3' }, field('Tanggal lahir', birth), field('Tanggal wafat', death)),
-    field('Catatan', notes),
+    field(t('field.name'), name),
+    field(t('clan.label'), clan.element),
+    field(t('field.gender'), gender),
+    h('div', { class: 'grid grid-cols-2 gap-3' }, field(t('field.birthDate'), birth), field(t('field.deathDate'), death)),
+    field(t('field.notes'), notes),
     error.element,
     h('button', { class: 'hidden', attrs: { type: 'submit', tabindex: -1, 'aria-hidden': 'true' } }),
   );
 
   const modal = openModal({
-    title: 'Tambah orang',
+    title: t('sidebar.add'),
     body: form,
     actions: [
-      h('button', { class: cls.secondary, attrs: { type: 'button' }, on: { click: () => modal.close() } }, 'Batal'),
-      h('button', { class: cls.primary, attrs: { type: 'button' }, on: { click: save } }, 'Simpan'),
+      h('button', { class: cls.secondary, attrs: { type: 'button' }, on: { click: () => modal.close() } }, t('common.cancel')),
+      h('button', { class: cls.primary, attrs: { type: 'button' }, on: { click: save } }, t('common.save')),
     ],
   });
 }

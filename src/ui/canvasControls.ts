@@ -3,6 +3,7 @@ import { h } from './dom';
 import { cls } from './forms';
 import { icon, type IconName } from './icons';
 import { theme } from './theme';
+import { t } from '../i18n';
 
 export function createCanvasControls(ctx: AppContext): HTMLElement {
   const button = (label: string, iconName: IconName, onClick: () => void) =>
@@ -17,12 +18,12 @@ export function createCanvasControls(ctx: AppContext): HTMLElement {
     {
       class:
         'pointer-events-auto ml-auto flex flex-col gap-0.5 rounded-xl border border-stone-200 bg-white/95 p-1 shadow-lg shadow-stone-900/5 backdrop-blur',
-      attrs: { role: 'group', 'aria-label': 'Kontrol tampilan' },
+      attrs: { role: 'group', 'aria-label': t('controls.label') },
     },
-    button('Perbesar', 'zoomIn', () => ctx.view?.zoomBy(1.25)),
-    button('Perkecil', 'zoomOut', () => ctx.view?.zoomBy(0.8)),
+    button(t('controls.zoomIn'), 'zoomIn', () => ctx.view?.zoomBy(1.25)),
+    button(t('controls.zoomOut'), 'zoomOut', () => ctx.view?.zoomBy(0.8)),
     h('span', { class: 'mx-1.5 my-0.5 h-px bg-stone-100' }),
-    button('Paskan ke layar', 'fit', () => ctx.view?.fit()),
+    button(t('controls.fit'), 'fit', () => ctx.view?.fit()),
   );
 
   const swatch = (fill: string, border: string) => {
@@ -44,17 +45,17 @@ export function createCanvasControls(ctx: AppContext): HTMLElement {
     {
       class:
         'pointer-events-auto hidden rounded-xl border border-stone-200 bg-white/95 px-3 py-2.5 text-[11px] text-stone-600 shadow-lg shadow-stone-900/5 backdrop-blur xl:block',
-      attrs: { role: 'note', 'aria-label': 'Keterangan warna dan garis' },
+      attrs: { role: 'note', 'aria-label': t('legend.label') },
     },
     h(
       'ul',
       { class: 'grid grid-cols-2 gap-x-4 gap-y-1.5' },
-      item(swatch(theme.gender.L.fill, theme.gender.L.border), 'Laki-laki'),
-      item(line(false), 'Kandung / menikah'),
-      item(swatch(theme.gender.P.fill, theme.gender.P.border), 'Perempuan'),
-      item(line(true), 'Angkat, tiri, cerai'),
-      item(swatch(theme.gender.X.fill, theme.gender.X.border), 'Tidak diketahui'),
-      item(swatch(theme.deceasedFill, theme.deceasedBorder), 'Sudah wafat'),
+      item(swatch(theme.gender.L.fill, theme.gender.L.border), t('gender.L')),
+      item(line(false), t('legend.solid')),
+      item(swatch(theme.gender.P.fill, theme.gender.P.border), t('gender.P')),
+      item(line(true), t('legend.dashed')),
+      item(swatch(theme.gender.X.fill, theme.gender.X.border), t('gender.X')),
+      item(swatch(theme.deceasedFill, theme.deceasedBorder), t('legend.deceased')),
     ),
   );
 
@@ -68,7 +69,7 @@ export function createCanvasControls(ctx: AppContext): HTMLElement {
       on: { click: () => ctx.drawer.set('right') },
     },
     detailName,
-    h('span', { class: 'shrink-0 text-stone-300' }, 'Lihat detail ›'),
+    h('span', { class: 'shrink-0 text-stone-300' }, t('controls.viewDetail')),
   );
   const renderPill = () => {
     const person = ctx.selection.id ? ctx.store.tree.persons.find((p) => p.id === ctx.selection.id) : undefined;

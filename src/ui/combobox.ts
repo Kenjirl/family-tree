@@ -2,6 +2,7 @@ import { foldText, matchesQuery } from '../model/text';
 import { h } from './dom';
 import { cls } from './forms';
 import { icon } from './icons';
+import { t } from '../i18n';
 
 export interface ComboOption {
   value: string;
@@ -205,15 +206,15 @@ export function createCombobox(config: ComboboxConfig): Combobox {
             on: { pointerdown: (e) => e.preventDefault(), click: () => commitText() },
           },
           icon('plus', 15),
-          config.customLabel?.(customText) ?? `Gunakan “${customText}”`,
+          config.customLabel?.(customText) ?? t('combo.useCustom', { text: customText }),
         ),
       );
     }
     if (hidden > 0) {
-      children.push(h('p', { class: 'px-2.5 py-2 text-xs text-stone-500' }, `${hidden} lainnya tidak ditampilkan. Ketik untuk mencari.`));
+      children.push(h('p', { class: 'px-2.5 py-2 text-xs text-stone-500' }, t('combo.moreHidden', { n: hidden })));
     }
     if (rendered.length === 0) {
-      children.push(h('p', { class: 'px-2.5 py-2 text-sm text-stone-500' }, config.emptyText ?? 'Tidak ada yang cocok.'));
+      children.push(h('p', { class: 'px-2.5 py-2 text-sm text-stone-500' }, config.emptyText ?? t('combo.noMatch')));
     }
     list.replaceChildren(...children);
     if (active >= 0) {

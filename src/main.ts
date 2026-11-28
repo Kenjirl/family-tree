@@ -1,9 +1,10 @@
 import './styles.css';
+import './i18n/init';
 import { createGraphView } from './graph/render';
 import { clearPositions, createEmptyTree } from './model/ops';
 import { createStore } from './model/store';
 import { migrate } from './io/migrate';
-import { loadAutosave, startAutosave, type StorageLike } from './persist/autosave';
+import { loadAutosave, startAutosave, type Autosave, type StorageLike } from './persist/autosave';
 import { installUnloadGuard } from './persist/unloadGuard';
 import type { FamilyTree } from './model/types';
 import { validateTree } from './model/validate';
@@ -23,6 +24,7 @@ import { createSidebar } from './ui/sidebar';
 import { toast } from './ui/toast';
 import { createToolbar } from './ui/toolbar';
 import { loadUiPrefs, saveUiPrefs } from './ui/uiPrefs';
+import { getLang, t } from './i18n';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app element not found');
@@ -47,12 +49,13 @@ const ctx: AppContext = {
   showPanel: createObservable(uiPrefs.panel),
   drawer: createObservable<Drawer>(null),
 };
-const savePrefs = () => saveUiPrefs(storage, { sidebar: ctx.showSidebar.value, panel: ctx.showPanel.value });
-ctx.showSidebar.subscribe(savePrefs);
-ctx.showPanel.subscribe(savePrefs);
+const savePrefs = (lang = getLang()) =>
+  saveUiPrefs(storage, { sidebar: ctx.showSidebar.value, panel: ctx.showPanel.value, lang });
+ctx.showSidebar.subscribe(() => savePrefs());
+ctx.showPanel.subscribe(() => savePrefs());
 
 async function newTree(): Promise<void> {
-  if (!(await confirmReplace(ctx, 'membuat pohon baru'))) return;
+  if (!(await confirmReplace(ctx, t('action.newTree')))) return;
   ctx.selection.set(null);
   ctx.store.replace(emptyTree());
 }
@@ -62,9 +65,9 @@ async function tidy(): Promise<void> {
   const positions = ctx.store.tree.positions;
   if (positions && Object.keys(positions).length > 0) {
     const ok = await confirmDialog({
-      title: 'Rapikan tata letak?',
-      message: 'Posisi yang Anda atur manual akan diganti dengan susunan otomatis.',
-      confirmLabel: 'Rapikan',
+      title: t('tidy.title'),
+      message: t('tidy.text'),
+      confirmLabel: t('toolbar.tidy'),
     });
     if (!ok) return;
     ctx.store.apply(clearPositions);
@@ -82,7 +85,40 @@ async function loadSample(): Promise<void> {
     ctx.store.replace(tree);
   } catch (error) {
     console.error(error);
-    toast('Contoh gagal dimuat.', 'error');
+    toast(t('sample.failed'), 'error');
+  }
+}
+
+// Switching language reloads the page; the tree comes back from autosave without the restore dialog.
+const RESUME_KEY = 'silsilah:resume';
+let autosave: Autosave | undefined;
+let autosaveOk = !!storage;
+let removeUnloadGuard: (() => void) | undefined;
+
+function switchLanguage(): void {
+  autosave?.flush();
+  const hasData = ctx.store.tree.persons.length > 0;
+  if (hasData && !autosaveOk) {
+    toast(t('lang.needsStorage'), 'error', 5000);
+    return;
+  }
+  savePrefs(getLang() === 'id' ? 'en' : 'id');
+  try {
+    if (hasData) sessionStorage.setItem(RESUME_KEY, '1');
+  } catch {
+    // Without sessionStorage the restore dialog simply shows again.
+  }
+  removeUnloadGuard?.();
+  location.reload();
+}
+
+function takeResumeFlag(): boolean {
+  try {
+    const set = sessionStorage.getItem(RESUME_KEY) !== null;
+    sessionStorage.removeItem(RESUME_KEY);
+    return set;
+  } catch {
+    return false;
   }
 }
 
@@ -93,6 +129,7 @@ const layout = createLayout({
     onImport: () => void pickAndImport(ctx),
     onExport: (format) => void exportData(ctx, format),
     onTidy: () => void tidy(),
+    onLanguage: switchLanguage,
   }),
   banner: banner.element,
   showSidebar: ctx.showSidebar,
@@ -142,13 +179,14 @@ async function start(): Promise<void> {
   // Dev only: ?contoh, ?lanjut, ?besar=N (see CLAUDE.md).
   const dev = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
   const saved = loadAutosave(storage);
+  const resumeAfterReload = takeResumeFlag();
   if (dev?.has('contoh')) {
     await loadSample();
   } else if (dev?.has('besar')) {
     const { buildBigTree } = await import('./dev/bigTree');
     ctx.store.replace(buildBigTree(Number(dev.get('besar')) || 500));
   } else if (saved && saved.tree.persons.length > 0) {
-    const resume = dev?.has('lanjut') || (await restoreDialog({
+    const resume = resumeAfterReload || dev?.has('lanjut') || (await restoreDialog({
       title: saved.tree.meta.title,
       changedAt: saved.tree.meta.updatedAt || saved.savedAt,
       personCount: saved.tree.persons.length,
@@ -156,12 +194,18 @@ async function start(): Promise<void> {
     if (resume) ctx.store.replace(saved.tree, { dirty: saved.dirtySinceExport });
   }
 
-  const autosave = startAutosave(ctx.store, { storage, onStatus: (ok) => banner.show(!ok) });
-  if (!storage) banner.show(true);
-  window.addEventListener('pagehide', () => autosave.flush());
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') autosave.flush();
+  autosave = startAutosave(ctx.store, {
+    storage,
+    onStatus: (ok) => {
+      autosaveOk = ok;
+      banner.show(!ok);
+    },
   });
-  installUnloadGuard(ctx.store, window);
+  if (!storage) banner.show(true);
+  window.addEventListener('pagehide', () => autosave?.flush());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autosave?.flush();
+  });
+  removeUnloadGuard = installUnloadGuard(ctx.store, window);
 }
 void start();

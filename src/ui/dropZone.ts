@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { t } from '../i18n';
 
 export function installDropZone(target: HTMLElement, onFiles: (files: File[]) => void): void {
   const hint = h(
@@ -7,7 +8,7 @@ export function installDropZone(target: HTMLElement, onFiles: (files: File[]) =>
       class:
         'pointer-events-none absolute inset-2 z-30 hidden items-center justify-center rounded-lg border-2 border-dashed border-brand-400 bg-brand-50/80 text-sm font-medium text-brand-800',
     },
-    'Lepaskan file untuk mengimpor (.xlsx, .zip, .csv, .json, .png)',
+    t('drop.hint'),
   );
   target.appendChild(hint);
 

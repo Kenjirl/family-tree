@@ -41,6 +41,7 @@ import {
 import { openAddRelationModal } from "./modals/addRelation";
 import { confirmDialog } from "./modals/confirm";
 import { toast } from "./toast";
+import { t } from "../i18n";
 
 type FieldKey = "name" | "gender" | "birthDate" | "deathDate" | "notes";
 
@@ -57,7 +58,7 @@ export function createPanel(ctx: AppContext): HTMLElement {
     {
       class:
         "scroll-thin w-[90vw] max-w-sm shrink-0 flex-col overflow-y-auto border-l border-stone-200 bg-white md:w-[22rem] md:max-w-none",
-      attrs: { "aria-label": "Detail orang" },
+      attrs: { "aria-label": t("panel.label") },
     },
     content,
   );
@@ -121,12 +122,12 @@ function emptyPanel(): HTMLElement {
     h(
       "h2",
       { class: "text-sm font-semibold text-stone-900" },
-      "Belum ada yang dipilih",
+      t("panel.noneTitle"),
     ),
     h(
       "p",
       { class: "max-w-[16rem] text-sm text-stone-500" },
-      "Klik seseorang di kanvas atau di daftar untuk melihat detail dan menyorot keluarganya.",
+      t("panel.noneText"),
     ),
   );
 }
@@ -172,7 +173,7 @@ function personHeader(person: Person, sideCount: number): DocumentFragment {
             h(
               "span",
               { class: "tabular-nums" },
-              person.deathDate ? `${years} (alm.)` : years,
+              person.deathDate ? t("panel.deceasedSuffix", { years }) : years,
             ),
         ),
       ),
@@ -184,7 +185,7 @@ function personHeader(person: Person, sideCount: number): DocumentFragment {
           "flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs font-medium text-brand-800 ring-1 ring-brand-100 ring-inset",
         attrs: { "aria-live": "polite" },
       },
-      `${sideCount} orang di keluarga pihak ${person.name} disorot`,
+      t("panel.highlighted", { n: sideCount, name: person.name }),
     ),
   );
   return fragment;
@@ -192,7 +193,7 @@ function personHeader(person: Person, sideCount: number): DocumentFragment {
 
 function createPersonForm(ctx: AppContext, person: Person): PersonForm {
   const id = person.id;
-  const name = textInput({ "aria-label": "Nama" });
+  const name = textInput({ "aria-label": t("field.name") });
   const clan = clanField(() => ctx.store.tree, person.clan, {
     onChange: (value) =>
       error.show(
@@ -248,24 +249,24 @@ function createPersonForm(ctx: AppContext, person: Person): PersonForm {
     "section",
     {
       class: "flex flex-col gap-3 rounded-xl border border-stone-200 p-3.5",
-      attrs: { "aria-label": "Data diri" },
+      attrs: { "aria-label": t("panel.personal") },
     },
     h(
       "div",
       { class: "flex items-center justify-between" },
-      h("h3", { class: cls.sectionTitle }, "Data diri"),
-      h("span", { class: "text-[11px] text-stone-400" }, "Tersimpan otomatis"),
+      h("h3", { class: cls.sectionTitle }, t("panel.personal")),
+      h("span", { class: "text-[11px] text-stone-400" }, t("panel.autosaved")),
     ),
-    field("Nama", name),
-    field("Marga", clan.element),
-    field("Jenis kelamin", gender),
+    field(t("field.name"), name),
+    field(t("clan.label"), clan.element),
+    field(t("field.gender"), gender),
     h(
       "div",
       { class: "grid grid-cols-2 gap-2" },
-      field("Tanggal lahir", birth),
-      field("Tanggal wafat", death),
+      field(t("field.birthDate"), birth),
+      field(t("field.deathDate"), death),
     ),
-    field("Catatan", notes),
+    field(t("field.notes"), notes),
     error.element,
   );
 
@@ -305,7 +306,7 @@ function relationSections(
       {
         class:
           "group flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium text-stone-800",
-        attrs: { type: "button", title: `Pilih ${nameOf(pid)}` },
+        attrs: { type: "button", title: t("panel.pick", { name: nameOf(pid) }) },
         on: { click: () => focusPerson(ctx, pid) },
       },
       person && avatar(person),
@@ -325,22 +326,22 @@ function relationSections(
           "shrink-0 rounded-md p-1 text-stone-300 transition-colors hover:bg-red-50 hover:text-red-600",
         attrs: {
           type: "button",
-          "aria-label": `Hapus relasi ${description}`,
-          title: "Hapus relasi",
+          "aria-label": t("panel.removeRelationAria", { desc: description }),
+          title: t("panel.removeRelation"),
         },
         on: {
           click: async () => {
             const ok = await confirmDialog({
-              title: "Hapus relasi?",
-              message: `Relasi ${description} akan dihapus. Orangnya tetap ada.`,
-              confirmLabel: "Hapus",
+              title: t("panel.removeRelationTitle"),
+              message: t("panel.removeRelationText", { desc: description }),
+              confirmLabel: t("common.delete"),
               danger: true,
             });
             if (!ok) return;
             const message = tryApply(ctx.store, (t) =>
               removeRelation(t, relationId),
             );
-            toast(message ?? "Relasi dihapus.", message ? "error" : "info");
+            toast(message ?? t("panel.relationRemoved"), message ? "error" : "info");
           },
         },
       },
@@ -391,7 +392,7 @@ function relationSections(
       ),
       items.length > 0
         ? h("ul", { class: "divide-y divide-stone-100" }, ...items)
-        : h("p", { class: "px-3 py-2 text-sm text-stone-400" }, "Belum ada"),
+        : h("p", { class: "px-3 py-2 text-sm text-stone-400" }, t("panel.none")),
     );
 
   const self = nameOf(id);
@@ -402,13 +403,13 @@ function relationSections(
       smallSelect(
         PARENT_KIND_LABELS,
         link.kind,
-        `Keterangan ${nameOf(link.id)}`,
+        t("panel.kindOf", { name: nameOf(link.id) }),
         (kind: ParentKind) =>
           tryApply(ctx.store, (t) =>
             updateRelation(t, link.relationId, { kind }),
           ),
       ),
-      removeButton(link.relationId, `orang tua ${nameOf(link.id)} → ${self}`),
+      removeButton(link.relationId, t("panel.descParent", { parent: nameOf(link.id), child: self })),
     ),
   );
 
@@ -418,13 +419,13 @@ function relationSections(
       smallSelect(
         SPOUSE_STATUS_LABELS,
         link.status,
-        `Status dengan ${nameOf(link.id)}`,
+        t("panel.statusWith", { name: nameOf(link.id) }),
         (status: SpouseStatus) =>
           tryApply(ctx.store, (t) =>
             updateRelation(t, link.relationId, { status }),
           ),
       ),
-      removeButton(link.relationId, `pasangan ${self} – ${nameOf(link.id)}`),
+      removeButton(link.relationId, t("panel.descSpouse", { a: self, b: nameOf(link.id) })),
     ),
   );
 
@@ -440,7 +441,7 @@ function relationSections(
           },
           PARENT_KIND_LABELS[link.kind],
         ),
-      removeButton(link.relationId, `orang tua ${self} → ${nameOf(link.id)}`),
+      removeButton(link.relationId, t("panel.descParent", { parent: self, child: nameOf(link.id) })),
     ),
   );
 
@@ -462,45 +463,47 @@ function relationSections(
         ),
       ),
       relationId !== undefined &&
-        removeButton(relationId, `saudara ${self} – ${nameOf(s.id)}`),
+        removeButton(relationId, t("panel.descSibling", { a: self, b: nameOf(s.id) })),
     );
   });
 
   return [
-    section("Orang tua", "parents", parents),
-    section("Pasangan", "heart", spouses),
-    section("Anak", "child", children),
-    section("Saudara", "siblings", siblings),
+    section(t("panel.parents"), "parents", parents),
+    section(t("panel.spouses"), "heart", spouses),
+    section(t("panel.children"), "child", children),
+    section(t("panel.siblings"), "siblings", siblings),
   ];
 }
 
 function createActions(ctx: AppContext, id: string): HTMLElement {
-  const add = (role: RelativeRole, label: string, iconName: IconName) =>
-    h(
+  const add = (role: RelativeRole, iconName: IconName) => {
+    const label = t(`role.${role}`);
+    return h(
       "button",
       {
         class: cls.outline,
         attrs: {
           type: "button",
-          "aria-label": `Tambah ${label.toLowerCase()}`,
-          title: `Tambah ${label.toLowerCase()}`,
+          "aria-label": t("relation.add", { role: label }),
+          title: t("relation.add", { role: label }),
         },
         on: { click: () => openAddRelationModal(ctx, id, role) },
       },
       icon(iconName, 15, "text-brand-700"),
-      label,
+      label.charAt(0).toUpperCase() + label.slice(1),
     );
+  };
 
   return h(
     "section",
     {
       class: "grid grid-cols-2 gap-2",
-      attrs: { "aria-label": "Tambah relasi" },
+      attrs: { "aria-label": t("panel.addRelation") },
     },
-    add("spouse", "Pasangan", "heart"),
-    add("child", "Anak", "child"),
-    add("parent", "Orang tua", "parents"),
-    add("sibling", "Saudara", "siblings"),
+    add("spouse", "heart"),
+    add("child", "child"),
+    add("parent", "parents"),
+    add("sibling", "siblings"),
   );
 }
 
@@ -511,17 +514,17 @@ function createDangerZone(ctx: AppContext, id: string): HTMLElement {
     if (!person) return;
     const count = relationCountOf(tree, id);
     const ok = await confirmDialog({
-      title: `Hapus ${person.name}?`,
+      title: t("panel.deletePersonTitle", { name: person.name }),
       message:
         count > 0
-          ? `${person.name} dan ${count} relasinya akan dihapus.`
-          : `${person.name} akan dihapus. Orang ini belum punya relasi.`,
-      confirmLabel: "Hapus",
+          ? t("panel.deletePersonText", { name: person.name, n: count })
+          : t("panel.deletePersonLonely", { name: person.name }),
+      confirmLabel: t("common.delete"),
       danger: true,
     });
     if (!ok) return;
     const message = tryApply(ctx.store, (t) => removePerson(t, id));
-    toast(message ?? `${person.name} dihapus.`, message ? "error" : "info");
+    toast(message ?? t("panel.deleted", { name: person.name }), message ? "error" : "info");
   };
 
   return h(
@@ -535,7 +538,7 @@ function createDangerZone(ctx: AppContext, id: string): HTMLElement {
         on: { click: () => void remove() },
       },
       icon("trash", 15),
-      "Hapus orang ini",
+      t("panel.deletePerson"),
     ),
   );
 }

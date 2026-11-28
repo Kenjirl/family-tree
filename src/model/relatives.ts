@@ -3,6 +3,7 @@ import { newPersonId, newRelationId } from './ids';
 import { addPerson, addRelation, checkRelation, type Op } from './ops';
 import { biologicalParentIdsOf, normalizeRelation, parentIdsOf, parentKind, personName, treeLookup } from './rules';
 import type { FamilyTree, Gender, ParentKind, Relation, SpouseStatus } from './types';
+import { t } from '../i18n';
 
 export type RelativeRole = 'spouse' | 'child' | 'parent' | 'sibling';
 
@@ -33,7 +34,7 @@ const relationIds = (tree: FamilyTree): ReadonlySet<string> => treeLookup(tree).
 function resolve(tree: FamilyTree, ref: PersonRef): { tree: FamilyTree; id: string } {
   if (ref.kind === 'existing') {
     if (!tree.persons.some((p) => p.id === ref.id)) {
-      throw new ValidationError(`Orang dengan ID "${ref.id}" tidak ditemukan.`);
+      throw new ValidationError(t('err.personNotFound', { id: ref.id }));
     }
     return { tree, id: ref.id };
   }
@@ -53,7 +54,7 @@ function areSpouses(tree: FamilyTree, a: string, b: string): boolean {
 
 function requirePerson(tree: FamilyTree, id: string): void {
   if (!tree.persons.some((p) => p.id === id)) {
-    throw new ValidationError(`Orang dengan ID "${id}" tidak ditemukan.`);
+    throw new ValidationError(t('err.personNotFound', { id }));
   }
 }
 
@@ -65,8 +66,8 @@ export function addRelatives(
   options: RelativeOptions = {},
 ): RelativeResult {
   requirePerson(tree, personId);
-  if (refs.length === 0) throw new ValidationError('Belum ada orang yang dipilih atau diisi.');
-  if (role === 'parent' && refs.length > 1) throw new ValidationError('Tambahkan orang tua satu per satu.');
+  if (refs.length === 0) throw new ValidationError(t('err.nothingPicked'));
+  if (role === 'parent' && refs.length > 1) throw new ValidationError(t('err.oneParentAtATime'));
 
   let next = tree;
   const ids: string[] = [];
@@ -76,7 +77,7 @@ export function addRelatives(
     const resolved = resolve(next, ref);
     next = resolved.tree;
     const other = resolved.id;
-    if (other === personId) throw new ValidationError('Seseorang tidak bisa berelasi dengan dirinya sendiri.');
+    if (other === personId) throw new ValidationError(t('err.selfRelation'));
     ids.push(other);
 
     switch (role) {
@@ -150,11 +151,11 @@ export function relativeProblem(
   candidateId: string,
   options: RelativeOptions = {},
 ): string | null {
-  if (candidateId === personId) return 'Seseorang tidak bisa berelasi dengan dirinya sendiri.';
+  if (candidateId === personId) return t('err.selfRelation');
   const check = (relation: Omit<Relation, 'id'>) => checkRelation(tree, { id: '', ...relation });
   const tooManyBiological = (newBiological: number) =>
     biologicalParentIdsOf(tree, candidateId).length + newBiological > 2
-      ? `${personName(tree, candidateId)} sudah punya 2 orang tua kandung. Pilih keterangan "angkat" atau "tiri", atau hapus salah satu orang tua.`
+      ? t('err.tooManyBiological', { name: personName(tree, candidateId) })
       : null;
 
   switch (role) {

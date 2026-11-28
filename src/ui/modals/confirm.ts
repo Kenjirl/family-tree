@@ -1,6 +1,7 @@
 import { h } from '../dom';
 import { cls } from '../forms';
 import { openModal } from './modal';
+import { t } from '../../i18n';
 
 export interface ConfirmOptions {
   title: string;
@@ -26,7 +27,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
             attrs: { type: 'button' },
             on: { click: () => modal.close() },
           },
-          options.cancelLabel ?? 'Batal',
+          options.cancelLabel ?? t('common.cancel'),
         ),
         h(
           'button',
@@ -40,7 +41,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
               },
             },
           },
-          options.confirmLabel ?? 'Lanjutkan',
+          options.confirmLabel ?? t('common.continue'),
         ),
       ],
     });

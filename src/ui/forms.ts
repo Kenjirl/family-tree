@@ -1,6 +1,7 @@
 import { GENDER_LABELS } from './labels';
 import { h } from './dom';
 import type { Gender } from '../model/types';
+import { t } from '../i18n';
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50';
 
@@ -62,4 +63,4 @@ export function errorBox(): { element: HTMLElement; show(message: string | null)
   };
 }
 
-export const DATE_PLACEHOLDER = 'YYYY, YYYY-MM, atau YYYY-MM-DD';
+export const DATE_PLACEHOLDER = t('date.placeholder');

@@ -16,6 +16,8 @@ export interface ModalHandle {
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 let counter = 0;
+// Open modals, topmost last; only the topmost one handles keys.
+const stack: HTMLElement[] = [];
 
 export function openModal(options: ModalOptions): ModalHandle {
   const previousFocus = document.activeElement as HTMLElement | null;
@@ -38,17 +40,25 @@ export function openModal(options: ModalOptions): ModalHandle {
     dialog,
   );
 
+  // Hide everything behind the modal from keyboard and screen readers; live regions (toasts) stay.
+  const inerted = [...document.body.children].filter(
+    (el): el is HTMLElement => el instanceof HTMLElement && !el.inert && !el.hasAttribute('aria-live'),
+  );
+
   let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKeydown, true);
+    stack.splice(stack.indexOf(backdrop), 1);
     backdrop.remove();
+    for (const el of inerted) el.inert = false;
     previousFocus?.focus();
     options.onClose?.();
   };
 
   const onKeydown = (event: KeyboardEvent) => {
+    if (stack[stack.length - 1] !== backdrop) return;
     if (event.key === 'Escape') {
       // An open dropdown handles Esc itself.
       if ((document.activeElement as HTMLElement | null)?.dataset.comboboxOpen) return;
@@ -76,6 +86,8 @@ export function openModal(options: ModalOptions): ModalHandle {
     if (event.target === backdrop) close();
   });
   document.addEventListener('keydown', onKeydown, true);
+  for (const el of inerted) el.inert = true;
+  stack.push(backdrop);
   document.body.appendChild(backdrop);
   (dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>(FOCUSABLE))?.focus();
 

@@ -1,6 +1,7 @@
 import { h } from '../dom';
 import { cls } from '../forms';
 import { openModal } from './modal';
+import { t } from '../../i18n';
 
 export type UnsavedChoice = 'export' | 'continue' | 'cancel';
 
@@ -17,19 +18,19 @@ export function unsavedDialog(options: UnsavedOptions): Promise<UnsavedChoice> {
       modal.close();
     };
     const modal = openModal({
-      title: 'Pohon belum diekspor',
+      title: t('unsaved.title'),
       onClose: () => resolve(choice),
       body: h(
         'p',
         { class: 'text-sm text-stone-600' },
-        `Pohon saat ini belum diekspor. Perubahan yang belum diekspor akan hilang jika Anda lanjut ${options.action}.`,
+        t('unsaved.text', { action: options.action }),
       ),
       actions: [
-        h('button', { class: cls.secondary, attrs: { type: 'button' }, on: { click: pick('cancel') } }, 'Batal'),
+        h('button', { class: cls.secondary, attrs: { type: 'button' }, on: { click: pick('cancel') } }, t('common.cancel')),
         h(
           'button',
           { class: cls.danger, attrs: { type: 'button' }, on: { click: pick('continue') } },
-          'Lanjutkan tanpa ekspor',
+          t('unsaved.discard'),
         ),
         h(
           'button',
@@ -39,11 +40,11 @@ export function unsavedDialog(options: UnsavedOptions): Promise<UnsavedChoice> {
               type: 'button',
               'data-autofocus': options.canExport,
               disabled: !options.canExport,
-              title: options.canExport ? undefined : 'Ekspor data belum tersedia di versi ini',
+              title: options.canExport ? undefined : t('unsaved.exportUnavailable'),
             },
             on: { click: pick('export') },
           },
-          'Ekspor dulu',
+          t('unsaved.exportFirst'),
         ),
       ],
     });

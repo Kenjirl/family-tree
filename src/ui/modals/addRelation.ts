@@ -16,13 +16,8 @@ import { PARENT_KIND_LABELS, SPOUSE_STATUS_LABELS } from '../labels';
 import { clanField, personField } from '../pickers';
 import { toast } from '../toast';
 import { openModal } from './modal';
+import { t } from '../../i18n';
 
-const TITLES: Record<RelativeRole, string> = {
-  spouse: 'Tambah pasangan',
-  child: 'Tambah anak',
-  parent: 'Tambah orang tua',
-  sibling: 'Tambah saudara',
-};
 
 const MULTI: ReadonlySet<RelativeRole> = new Set(['child', 'sibling']);
 
@@ -39,11 +34,11 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
 
   if (role === 'spouse') {
     const status = selectInput<SpouseStatus>(SPOUSE_STATUS_LABELS, 'married');
-    optionControls.push(field('Status', status));
+    optionControls.push(field(t('relation.status'), status));
     readOptions = () => ({ status: status.value as SpouseStatus });
   } else if (role === 'child' || role === 'parent') {
     const kind = selectInput<ParentKind>(PARENT_KIND_LABELS, 'biological');
-    optionControls.push(field(role === 'child' ? 'Keterangan anak' : 'Keterangan orang tua', kind));
+    optionControls.push(field(t(role === 'child' ? 'relation.childKind' : 'relation.parentKind'), kind));
     const readKind = () => kind.value as ParentKind;
 
     if (role === 'child') {
@@ -53,14 +48,14 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
         const only = spouses[0]!;
         const box = h('input', { class: 'size-4 accent-brand-600', attrs: { type: 'checkbox', checked: true } });
         optionControls.push(
-          h('label', { class: 'flex items-center gap-2 text-sm text-stone-700' }, box, `Jadikan ${name(only)} orang tua juga`),
+          h('label', { class: 'flex items-center gap-2 text-sm text-stone-700' }, box, t('relation.alsoParent', { name: name(only) })),
         );
         readCoParent = () => (box.checked ? only : undefined);
       } else if (spouses.length > 1) {
-        const choices: Record<string, string> = { [NO_CO_PARENT]: 'Tanpa pasangan' };
+        const choices: Record<string, string> = { [NO_CO_PARENT]: t('relation.noCoParent') };
         for (const s of spouses) choices[s] = name(s);
         const select = selectInput(choices, spouses[0]!);
-        optionControls.push(field('Dari pasangan', select));
+        optionControls.push(field(t('relation.coParent'), select));
         readCoParent = () => select.value || undefined;
       }
       readOptions = () => ({ parentKind: readKind(), coParentId: readCoParent() });
@@ -70,7 +65,7 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
       if (parents.length === 1) {
         const box = h('input', { class: 'size-4 accent-brand-600', attrs: { type: 'checkbox', checked: true } });
         optionControls.push(
-          h('label', { class: 'flex items-center gap-2 text-sm text-stone-700' }, box, `Jadikan pasangan dari ${name(parents[0]!)}`),
+          h('label', { class: 'flex items-center gap-2 text-sm text-stone-700' }, box, t('relation.spouseOfParent', { name: name(parents[0]!) })),
         );
         readSpouse = () => box.checked;
       }
@@ -80,8 +75,8 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
     const parents = parentsOf(tree, personId);
     const hint =
       parents.length > 0
-        ? `Saudara akan dicatat sebagai anak dari ${parents.map(name).join(' dan ')}.`
-        : `${self.name} belum punya orang tua tercatat, jadi saudara dicatat sebagai relasi saudara manual.`;
+        ? t('relation.siblingViaParents', { parents: parents.map(name).join(` ${t('common.and')} `) })
+        : t('relation.siblingManual', { name: self.name });
     optionControls.push(h('p', { class: 'text-xs text-stone-500' }, hint));
   }
 
@@ -110,10 +105,10 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
 
   const addRow = (focus: boolean) => {
     const row: Row = {
-      name: textInput({ placeholder: 'Nama lengkap', 'aria-label': 'Nama' }),
+      name: textInput({ placeholder: t('field.fullName'), 'aria-label': t('field.name') }),
       clan: clanField(() => ctx.store.tree, defaultClan, { pending: () => rows.map((r) => r.clan.value) }),
-      gender: genderSelect(defaultGender(), { 'aria-label': 'Jenis kelamin' }),
-      birth: textInput({ placeholder: 'Tahun lahir', 'aria-label': 'Tahun lahir', inputmode: 'numeric' }),
+      gender: genderSelect(defaultGender(), { 'aria-label': t('field.gender') }),
+      birth: textInput({ placeholder: t('field.birthYear'), 'aria-label': t('field.birthYear'), inputmode: 'numeric' }),
       element: h('div'),
     };
     row.element = h(
@@ -137,14 +132,14 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
       h(
         'button',
         { class: `${cls.outline} self-start`, attrs: { type: 'button' }, on: { click: () => addRow(true) } },
-        role === 'child' ? '+ Anak lain' : '+ Saudara lain',
+        t(role === 'child' ? 'relation.anotherChild' : 'relation.anotherSibling'),
       ),
   );
 
   // "Pilih yang sudah ada": persons with the chosen marga are offered first.
   let pickedId: string | null = null;
   const filterClan = clanField(() => ctx.store.tree, self.clan, { filter: true });
-  filterClan.input.placeholder = 'Marga yang dicari (opsional)';
+  filterClan.input.placeholder = t('relation.clanFilter');
   const picker = personField(
     () => ctx.store.tree,
     () => relativeCandidates(ctx.store.tree, personId, role, readOptions()),
@@ -164,8 +159,8 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
   const existingTab = h(
     'div',
     { class: 'flex flex-col gap-3' },
-    field('Marga', filterClan.element),
-    field(TITLES[role].replace('Tambah ', '').replace(/^./, (c) => c.toUpperCase()), picker.element),
+    field(t('clan.label'), filterClan.element),
+    field(capitalize(t(`role.${role}`)), picker.element),
   );
 
   let active: 'new' | 'existing' = 'new';
@@ -175,8 +170,8 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
       attrs: { type: 'button', role: 'tab' },
       on: { click: () => setTab(key) },
     }, label);
-  const tabNew = tabButton('new', 'Orang baru');
-  const tabExisting = tabButton('existing', 'Pilih yang sudah ada');
+  const tabNew = tabButton('new', t('relation.tabNew'));
+  const tabExisting = tabButton('existing', t('relation.tabExisting'));
   const setTab = (key: 'new' | 'existing') => {
     active = key;
     for (const [button, k] of [[tabNew, 'new'], [tabExisting, 'existing']] as const) {
@@ -198,11 +193,11 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
 
   const readRefs = (): PersonRef[] | string => {
     if (active === 'existing') {
-      return pickedId ? [{ kind: 'existing', id: pickedId }] : 'Pilih salah satu orang dari daftar.';
+      return pickedId ? [{ kind: 'existing', id: pickedId }] : t('relation.pickOne');
     }
     const filled = rows.filter((r) => r.name.value.trim() || r.birth.value.trim());
     const clanOf = (r: Row) => (r.clan.value ?? r.clan.input.value).trim() || undefined;
-    if (filled.length === 0) return 'Isi nama minimal satu orang.';
+    if (filled.length === 0) return t('relation.fillName');
     return filled.map((r) => ({
       kind: 'new',
       person: { name: r.name.value, clan: clanOf(r), gender: r.gender.value as Gender, birthDate: r.birth.value.trim() || undefined },
@@ -222,8 +217,11 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
     modal.close();
     const added = ctx.store.tree.persons.filter((p) => !before.has(p.id)).map((p) => p.id);
     ctx.view?.reveal([personId, ...added, ...(pickedId && active === 'existing' ? [pickedId] : [])]);
-    const label = TITLES[role].replace('Tambah ', '');
-    toast(refs.length > 1 ? `${refs.length} ${label} ditambahkan.` : `${capitalize(label)} ditambahkan.`);
+    toast(
+      refs.length > 1 && (role === 'child' || role === 'sibling')
+        ? t('relation.addedMany', { n: refs.length, role: t(`rolePlural.${role}`) })
+        : t('relation.addedOne', { role: capitalize(t(`role.${role}`)) }),
+    );
   };
 
   const body = h(
@@ -246,12 +244,12 @@ export function openAddRelationModal(ctx: AppContext, personId: string, role: Re
   );
 
   const modal = openModal({
-    title: `${TITLES[role]} untuk ${self.name}`,
+    title: t('relation.addFor', { role: t(`role.${role}`), name: self.name }),
     body,
     wide: true,
     actions: [
-      h('button', { class: cls.secondary, attrs: { type: 'button' }, on: { click: () => modal.close() } }, 'Batal'),
-      h('button', { class: cls.primary, attrs: { type: 'button' }, on: { click: save } }, 'Simpan'),
+      h('button', { class: cls.secondary, attrs: { type: 'button' }, on: { click: () => modal.close() } }, t('common.cancel')),
+      h('button', { class: cls.primary, attrs: { type: 'button' }, on: { click: save } }, t('common.save')),
     ],
   });
   setTab('new');

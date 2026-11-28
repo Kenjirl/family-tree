@@ -1,6 +1,7 @@
 import { h } from '../dom';
 import { cls } from '../forms';
 import { openModal } from './modal';
+import { locale, t } from '../../i18n';
 
 export interface RestoreInfo {
   title: string;
@@ -11,14 +12,14 @@ export interface RestoreInfo {
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 export function restoreDialog(info: RestoreInfo): Promise<boolean> {
   return new Promise((resolve) => {
     let choice = true;
     const modal = openModal({
-      title: 'Lanjutkan pohon terakhir?',
+      title: t('restore.title'),
       onClose: () => resolve(choice),
       body: h(
         'div',
@@ -26,14 +27,14 @@ export function restoreDialog(info: RestoreInfo): Promise<boolean> {
         h(
           'p',
           {},
-          'Ada pohon yang tersimpan otomatis di browser ini: ',
+          t('restore.text'),
           h('strong', { class: 'text-stone-900' }, info.title),
-          ` (${info.personCount} orang, diubah ${formatDateTime(info.changedAt)}).`,
+          t('restore.meta', { n: info.personCount, date: formatDateTime(info.changedAt) }),
         ),
         h(
           'p',
           { class: 'text-xs text-stone-500' },
-          'Jika memilih "Mulai baru", simpanan lama baru tertimpa setelah Anda mengubah pohon baru.',
+          t('restore.note'),
         ),
       ),
       actions: [
@@ -49,12 +50,12 @@ export function restoreDialog(info: RestoreInfo): Promise<boolean> {
               },
             },
           },
-          'Mulai baru',
+          t('restore.startNew'),
         ),
         h(
           'button',
           { class: cls.primary, attrs: { type: 'button', 'data-autofocus': true }, on: { click: () => modal.close() } },
-          'Lanjutkan',
+          t('common.continue'),
         ),
       ],
     });

@@ -6,11 +6,12 @@ import { clear, h } from './dom';
 import { cls } from './forms';
 import { icon } from './icons';
 import { openAddPersonModal } from './modals/addPerson';
+import { t } from '../i18n';
 
 export function createSidebar(ctx: AppContext): HTMLElement {
   const search = h('input', {
     class: `${cls.input} pl-9`,
-    attrs: { type: 'search', placeholder: 'Cari nama atau marga…', 'aria-label': 'Cari orang' },
+    attrs: { type: 'search', placeholder: t('sidebar.search'), 'aria-label': t('sidebar.searchLabel') },
     on: { input: () => render() },
   });
   const searchBox = h(
@@ -22,7 +23,7 @@ export function createSidebar(ctx: AppContext): HTMLElement {
   const count = h('span', { class: 'rounded-full bg-stone-200/70 px-2 py-0.5 text-[11px] font-medium text-stone-600 tabular-nums' });
   const list = h('ul', {
     class: 'scroll-thin -mx-1.5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-2',
-    attrs: { 'aria-label': 'Orang' },
+    attrs: { 'aria-label': t('sidebar.listLabel') },
   });
 
   const emptyNote = (text: string) => h('li', { class: 'px-2 py-6 text-center text-sm text-stone-400' }, text);
@@ -54,11 +55,11 @@ export function createSidebar(ctx: AppContext): HTMLElement {
     count.textContent = search.value.trim() ? `${persons.length}/${tree.persons.length}` : String(tree.persons.length);
     clear(list);
     if (tree.persons.length === 0) {
-      list.appendChild(emptyNote('Belum ada orang.'));
+      list.appendChild(emptyNote(t('sidebar.empty')));
       return;
     }
     if (persons.length === 0) {
-      list.appendChild(emptyNote('Tidak ada nama yang cocok.'));
+      list.appendChild(emptyNote(t('sidebar.noMatch')));
       return;
     }
     const fragment = document.createDocumentFragment();
@@ -107,16 +108,16 @@ export function createSidebar(ctx: AppContext): HTMLElement {
     'aside',
     {
       class: 'w-[85vw] max-w-xs shrink-0 flex-col gap-3 border-r border-stone-200 bg-stone-50 px-3 pt-3 md:w-72 md:max-w-none',
-      attrs: { 'aria-label': 'Daftar orang' },
+      attrs: { 'aria-label': t('sidebar.label') },
     },
     h(
       'button',
       { class: `${cls.primary} w-full`, attrs: { type: 'button' }, on: { click: () => openAddPersonModal(ctx) } },
       icon('plus', 16),
-      'Tambah orang',
+      t('sidebar.add'),
     ),
     searchBox,
-    h('div', { class: 'flex items-center justify-between px-1 pt-1' }, h('h2', { class: cls.sectionTitle }, 'Anggota keluarga'), count),
+    h('div', { class: 'flex items-center justify-between px-1 pt-1' }, h('h2', { class: cls.sectionTitle }, t('pane.members')), count),
     list,
   );
 }

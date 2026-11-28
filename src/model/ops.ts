@@ -14,6 +14,7 @@ import {
   treeLookup,
 } from './rules';
 import type { FamilyTree, Gender, Person, Position, Relation } from './types';
+import { t } from '../i18n';
 
 export type Op = (tree: FamilyTree) => FamilyTree;
 
@@ -24,7 +25,7 @@ export function createEmptyTree(opts: { title?: string; now: string; appVersion:
     format: 'silsilah',
     formatVersion: 2,
     meta: {
-      title: opts.title ?? 'Pohon tanpa judul',
+      title: opts.title ?? t('tree.untitled'),
       createdAt: opts.now,
       updatedAt: opts.now,
       appVersion: opts.appVersion,
@@ -36,28 +37,28 @@ export function createEmptyTree(opts: { title?: string; now: string; appVersion:
 
 export function setTitle(tree: FamilyTree, title: string): FamilyTree {
   const trimmed = title.trim();
-  if (!trimmed) throw new ValidationError('Judul pohon tidak boleh kosong.');
+  if (!trimmed) throw new ValidationError(t('err.titleEmpty'));
   return { ...tree, meta: { ...tree.meta, title: trimmed } };
 }
 
 function cleanPerson(person: Person): Person {
   const name = person.name.trim();
-  if (!name) throw new ValidationError('Nama tidak boleh kosong.');
+  if (!name) throw new ValidationError(t('err.nameEmpty'));
   if (!GENDERS.includes(person.gender)) {
-    throw new ValidationError('Jenis kelamin harus L, P, atau X.');
+    throw new ValidationError(t('err.gender'));
   }
   const out: Person = { id: person.id, name, gender: person.gender };
   for (const field of ['birthDate', 'deathDate'] as const) {
     const value = person[field]?.trim();
     if (!value) continue;
     if (!isPartialDate(value)) {
-      const label = field === 'birthDate' ? 'Tanggal lahir' : 'Tanggal wafat';
-      throw new ValidationError(`${label} "${value}" tidak valid. Gunakan format YYYY, YYYY-MM, atau YYYY-MM-DD.`);
+      const label = t(field === 'birthDate' ? 'field.birthDate' : 'field.deathDate');
+      throw new ValidationError(t('err.dateInvalid', { label, value }));
     }
     out[field] = value;
   }
   if (out.birthDate && out.deathDate && comparePartialDates(out.deathDate, out.birthDate) < 0) {
-    throw new ValidationError('Tanggal wafat tidak boleh sebelum tanggal lahir.');
+    throw new ValidationError(t('err.deathBeforeBirth'));
   }
   const clan = person.clan?.trim().replace(/\s+/g, ' ');
   if (clan) out.clan = clan;
@@ -67,9 +68,9 @@ function cleanPerson(person: Person): Person {
 }
 
 export function addPerson(tree: FamilyTree, person: Person): FamilyTree {
-  if (!person.id.trim()) throw new ValidationError('ID orang tidak boleh kosong.');
+  if (!person.id.trim()) throw new ValidationError(t('err.personIdEmpty'));
   if (treeLookup(tree).personIds.has(person.id)) {
-    throw new ValidationError(`ID orang "${person.id}" sudah dipakai.`);
+    throw new ValidationError(t('err.personIdTaken', { id: person.id }));
   }
   return { ...tree, persons: [...tree.persons, cleanPerson(person)] };
 }
@@ -79,7 +80,7 @@ export type PersonPatch = Partial<Omit<Person, 'id'>>;
 export function updatePerson(tree: FamilyTree, id: string, patch: PersonPatch): FamilyTree {
   const index = tree.persons.findIndex((p) => p.id === id);
   const current = tree.persons[index];
-  if (!current) throw new ValidationError(`Orang dengan ID "${id}" tidak ditemukan.`);
+  if (!current) throw new ValidationError(t('err.personNotFound', { id }));
   const merged: Person = { ...current, ...patch, id };
   const persons = tree.persons.slice();
   persons[index] = cleanPerson(merged);
@@ -88,7 +89,7 @@ export function updatePerson(tree: FamilyTree, id: string, patch: PersonPatch): 
 
 export function removePerson(tree: FamilyTree, id: string): FamilyTree {
   if (!tree.persons.some((p) => p.id === id)) {
-    throw new ValidationError(`Orang dengan ID "${id}" tidak ditemukan.`);
+    throw new ValidationError(t('err.personNotFound', { id }));
   }
   const out: FamilyTree = {
     ...tree,
@@ -107,37 +108,37 @@ export function relationCountOf(tree: FamilyTree, id: string): number {
 }
 
 export function checkRelation(tree: FamilyTree, input: Relation): string | null {
-  if (!RELATION_TYPES.includes(input.type)) return `Jenis relasi "${input.type}" tidak dikenal.`;
+  if (!RELATION_TYPES.includes(input.type)) return t('err.relationType', { type: input.type });
   const rel = normalizeRelation(input);
   for (const id of [rel.from, rel.to]) {
-    if (!treeLookup(tree).personIds.has(id)) return `Orang dengan ID "${id}" tidak ditemukan.`;
+    if (!treeLookup(tree).personIds.has(id)) return t('err.personNotFound', { id });
   }
-  if (rel.from === rel.to) return 'Seseorang tidak bisa berelasi dengan dirinya sendiri.';
+  if (rel.from === rel.to) return t('err.selfRelation');
   if (rel.kind !== undefined && !PARENT_KINDS.includes(rel.kind)) {
-    return `Keterangan orang tua "${rel.kind}" tidak dikenal.`;
+    return t('err.parentKind', { kind: String(rel.kind) });
   }
   if (rel.status !== undefined && !SPOUSE_STATUSES.includes(rel.status)) {
-    return `Status pasangan "${rel.status}" tidak dikenal.`;
+    return t('err.spouseStatus', { status: String(rel.status) });
   }
 
   const name = (id: string) => personName(tree, id);
   const key = relationKey(rel);
   if (treeLookup(tree).relationKeys.has(key)) {
-    return 'Relasi ini sudah ada.';
+    return t('err.duplicateRelation');
   }
 
   switch (rel.type) {
     case 'parent':
       if (isAncestor(tree, rel.to, rel.from)) {
-        return `${name(rel.from)} tidak bisa menjadi orang tua ${name(rel.to)} karena ${name(rel.to)} adalah leluhur ${name(rel.from)} (akan membuat siklus).`;
+        return t('err.cycle', { parent: name(rel.from), child: name(rel.to) });
       }
       if (parentKind(rel) === 'biological' && biologicalParentIdsOf(tree, rel.to).length >= 2) {
-        return `${name(rel.to)} sudah punya 2 orang tua kandung. Pilih keterangan "angkat" atau "tiri", atau hapus salah satu orang tua.`;
+        return t('err.tooManyBiological', { name: name(rel.to) });
       }
       return null;
     case 'sibling':
       if (sharesParent(tree, rel.from, rel.to)) {
-        return `${name(rel.from)} dan ${name(rel.to)} sudah bersaudara lewat orang tua yang sama.`;
+        return t('err.alreadySiblings', { a: name(rel.from), b: name(rel.to) });
       }
       return null;
     case 'spouse':
@@ -146,9 +147,9 @@ export function checkRelation(tree: FamilyTree, input: Relation): string | null 
 }
 
 export function addRelation(tree: FamilyTree, relation: Relation): FamilyTree {
-  if (!relation.id.trim()) throw new ValidationError('ID relasi tidak boleh kosong.');
+  if (!relation.id.trim()) throw new ValidationError(t('err.relationIdEmpty'));
   if (treeLookup(tree).relationIds.has(relation.id)) {
-    throw new ValidationError(`ID relasi "${relation.id}" sudah dipakai.`);
+    throw new ValidationError(t('err.relationIdTaken', { id: relation.id }));
   }
   const error = checkRelation(tree, relation);
   if (error) throw new ValidationError(error);
@@ -160,7 +161,7 @@ export type RelationPatch = Partial<Pick<Relation, 'kind' | 'status'>>;
 export function updateRelation(tree: FamilyTree, id: string, patch: RelationPatch): FamilyTree {
   const index = tree.relations.findIndex((r) => r.id === id);
   const current = tree.relations[index];
-  if (!current) throw new ValidationError(`Relasi dengan ID "${id}" tidak ditemukan.`);
+  if (!current) throw new ValidationError(t('err.relationNotFound', { id }));
   const next = normalizeRelation({ ...current, ...patch });
   const without: FamilyTree = { ...tree, relations: tree.relations.filter((r) => r.id !== id) };
   const error = checkRelation(without, next);
@@ -172,17 +173,17 @@ export function updateRelation(tree: FamilyTree, id: string, patch: RelationPatc
 
 export function removeRelation(tree: FamilyTree, id: string): FamilyTree {
   if (!tree.relations.some((r) => r.id === id)) {
-    throw new ValidationError(`Relasi dengan ID "${id}" tidak ditemukan.`);
+    throw new ValidationError(t('err.relationNotFound', { id }));
   }
   return { ...tree, relations: tree.relations.filter((r) => r.id !== id) };
 }
 
 export function setPosition(tree: FamilyTree, id: string, position: Position): FamilyTree {
   if (!tree.persons.some((p) => p.id === id)) {
-    throw new ValidationError(`Orang dengan ID "${id}" tidak ditemukan.`);
+    throw new ValidationError(t('err.personNotFound', { id }));
   }
   if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) {
-    throw new ValidationError('Posisi tidak valid.');
+    throw new ValidationError(t('err.position'));
   }
   return { ...tree, positions: { ...tree.positions, [id]: { x: position.x, y: position.y } } };
 }
@@ -193,10 +194,10 @@ export function setPositions(tree: FamilyTree, positions: Record<string, Positio
   const next = { ...tree.positions };
   for (const [id, position] of entries) {
     if (!tree.persons.some((p) => p.id === id)) {
-      throw new ValidationError(`Orang dengan ID "${id}" tidak ditemukan.`);
+      throw new ValidationError(t('err.personNotFound', { id }));
     }
     if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) {
-      throw new ValidationError('Posisi tidak valid.');
+      throw new ValidationError(t('err.position'));
     }
     next[id] = { x: position.x, y: position.y };
   }

@@ -1,3 +1,4 @@
+import type { Lang } from '../i18n';
 import type { StorageLike } from '../persist/autosave';
 
 export const UI_PREFS_KEY = 'silsilah:ui';
@@ -5,9 +6,10 @@ export const UI_PREFS_KEY = 'silsilah:ui';
 export interface UiPrefs {
   sidebar: boolean;
   panel: boolean;
+  lang: Lang;
 }
 
-export const DEFAULT_UI_PREFS: UiPrefs = { sidebar: true, panel: true };
+export const DEFAULT_UI_PREFS: UiPrefs = { sidebar: true, panel: true, lang: 'en' };
 
 export function parseUiPrefs(raw: string | null): UiPrefs {
   try {
@@ -17,6 +19,7 @@ export function parseUiPrefs(raw: string | null): UiPrefs {
     return {
       sidebar: typeof record.sidebar === 'boolean' ? record.sidebar : DEFAULT_UI_PREFS.sidebar,
       panel: typeof record.panel === 'boolean' ? record.panel : DEFAULT_UI_PREFS.panel,
+      lang: record.lang === 'en' || record.lang === 'id' ? record.lang : DEFAULT_UI_PREFS.lang,
     };
   } catch {
     return { ...DEFAULT_UI_PREFS };

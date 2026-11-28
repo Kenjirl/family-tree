@@ -9,6 +9,7 @@ import {
   SPOUSE_STATUSES,
 } from './rules';
 import type { FamilyTree, Person, Relation } from './types';
+import { t } from '../i18n';
 
 export interface IssueLocation {
   source: string;
@@ -63,7 +64,7 @@ export interface ValidateOptions {
 export function formatIssue(issue: Issue): string {
   if (!issue.location) return issue.message;
   const { source, row } = issue.location;
-  return `${source}${row !== undefined ? `, baris ${row}` : ''}: ${issue.message}`;
+  return `${source}${row !== undefined ? t('issue.row', { row }) : ''}: ${issue.message}`;
 }
 
 export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): ValidationResult {
@@ -78,21 +79,21 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
     const location = personLoc(i);
     const id = (p.id ?? '').trim();
     if (!id) {
-      errors.push({ code: 'person-missing-id', location, message: 'Orang tanpa id. Isi kolom id dengan nilai unik.' });
+      errors.push({ code: 'person-missing-id', location, message: t('val.missingId') });
       return;
     }
     if (!(p.name ?? '').trim()) {
       errors.push({
         code: 'person-missing-name',
         location,
-        message: `Orang dengan id "${id}" tidak punya nama. Isi kolom nama.`,
+        message: t('val.missingName', { id }),
       });
     }
     if (persons.has(id)) {
       errors.push({
         code: 'person-duplicate-id',
         location,
-        message: `id "${id}" dipakai lebih dari satu orang. Ganti salah satunya dengan id yang unik.`,
+        message: t('val.duplicateId', { id }),
       });
       return;
     }
@@ -102,13 +103,13 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'person-invalid-gender',
         location,
-        message: `Jenis kelamin "${p.gender}" untuk ${p.name || id} tidak dikenal; dianggap X. Gunakan L, P, atau kosongkan.`,
+        message: t('val.gender', { value: String(p.gender), name: p.name || id }),
       });
     }
     let datesValid = true;
     for (const [field, label] of [
-      ['birthDate', 'tanggal lahir'],
-      ['deathDate', 'tanggal wafat'],
+      ['birthDate', t('val.birthDate')],
+      ['deathDate', t('val.deathDate')],
     ] as const) {
       const value = p[field];
       if (value !== undefined && value !== '' && !isPartialDate(value)) {
@@ -116,7 +117,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
         warnings.push({
           code: 'person-invalid-date',
           location,
-          message: `Format ${label} "${value}" untuk ${p.name || id} tidak dikenal; tanggal dikosongkan dan nilai aslinya disimpan di catatan. Gunakan YYYY, YYYY-MM, atau YYYY-MM-DD.`,
+          message: t('val.dateFormat', { label, value, name: p.name || id }),
         });
       }
     }
@@ -124,7 +125,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'person-death-before-birth',
         location,
-        message: `Tanggal wafat ${p.name || id} (${p.deathDate}) sebelum tanggal lahirnya (${p.birthDate}). Periksa kedua tanggal.`,
+        message: t('val.deathBeforeBirth', { name: p.name || id, death: p.deathDate, birth: p.birthDate }),
       });
     }
   });
@@ -140,7 +141,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       errors.push({
         code: 'relation-unknown-type',
         location,
-        message: `Jenis relasi "${raw.type}" tidak dikenal. Gunakan orang_tua, pasangan, atau saudara.`,
+        message: t('val.relationType', { type: String(raw.type) }),
       });
       return;
     }
@@ -150,7 +151,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       errors.push({
         code: 'relation-missing-person',
         location,
-        message: `Relasi menunjuk ke id yang tidak ada: ${missing.map((m) => `"${m}"`).join(', ')}. Periksa kolom dari/ke atau tambahkan orangnya di sheet Orang.`,
+        message: t('val.missingRef', { ids: missing.map((m) => `"${m}"`).join(', ') }),
       });
       return;
     }
@@ -158,7 +159,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       errors.push({
         code: 'relation-self',
         location,
-        message: `Relasi dari ${name(rel.from)} ke dirinya sendiri. Perbaiki kolom dari/ke.`,
+        message: t('val.selfRelation', { name: name(rel.from) }),
       });
       return;
     }
@@ -166,14 +167,14 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'relation-invalid-detail',
         location,
-        message: `Keterangan "${rel.kind}" tidak dikenal; dianggap kandung. Gunakan kandung, angkat, atau tiri.`,
+        message: t('val.parentKind', { value: String(rel.kind) }),
       });
     }
     if (rel.status !== undefined && !SPOUSE_STATUSES.includes(rel.status)) {
       warnings.push({
         code: 'relation-invalid-detail',
         location,
-        message: `Keterangan "${rel.status}" tidak dikenal; dianggap menikah. Gunakan menikah, cerai, atau cerai_mati.`,
+        message: t('val.spouseStatus', { value: String(rel.status) }),
       });
     }
     const key = relationKey(rel);
@@ -181,7 +182,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'relation-duplicate',
         location,
-        message: `Relasi ganda antara ${name(rel.from)} dan ${name(rel.to)}; baris ini akan dibuang.`,
+        message: t('val.duplicate', { a: name(rel.from), b: name(rel.to) }),
       });
       return;
     }
@@ -201,7 +202,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
         warnings.push({
           code: 'too-many-biological-parents',
           location: relationLoc(index),
-          message: `${name(rel.to)} punya lebih dari 2 orang tua kandung. Ubah keterangan menjadi angkat/tiri atau hapus relasi yang salah.`,
+          message: t('val.tooManyBiological', { name: name(rel.to) }),
         });
       }
     }
@@ -211,7 +212,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'child-born-before-parent',
         location: relationLoc(index),
-        message: `${name(rel.to)} (lahir ${childBirth}) lahir sebelum orang tuanya ${name(rel.from)} (lahir ${parentBirth}). Periksa tanggal atau arah relasi.`,
+        message: t('val.childBeforeParent', { child: name(rel.to), childBirth, parent: name(rel.from), parentBirth }),
       });
     }
   }
@@ -221,7 +222,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'relation-redundant-sibling',
         location: relationLoc(index),
-        message: `${name(rel.from)} dan ${name(rel.to)} sudah bersaudara lewat orang tua yang sama; relasi saudara ini tidak diperlukan.`,
+        message: t('val.redundantSibling', { a: name(rel.from), b: name(rel.to) }),
       });
     }
   }
@@ -230,7 +231,7 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
     errors.push({
       code: 'parent-cycle',
       location: relationLoc(cycle.closingIndex),
-      message: `Siklus orang tua: ${cycle.path.map(name).join(' → ')}. Hapus atau balik salah satu relasi orang_tua pada jalur ini.`,
+      message: t('val.cycle', { path: cycle.path.map(name).join(' → ') }),
     });
   }
 
@@ -240,13 +241,13 @@ export function validateTree(tree: FamilyTree, options: ValidateOptions = {}): V
       warnings.push({
         code: 'position-unknown-person',
         location,
-        message: `Posisi untuk id "${id}" yang tidak ada di sheet Orang; diabaikan.`,
+        message: t('val.positionUnknown', { id }),
       });
     } else if (!Number.isFinite(pos?.x) || !Number.isFinite(pos?.y)) {
       warnings.push({
         code: 'position-invalid',
         location,
-        message: `Posisi untuk ${name(id)} tidak valid (x/y harus angka); diabaikan.`,
+        message: t('val.positionInvalid', { name: name(id) }),
       });
     }
   }

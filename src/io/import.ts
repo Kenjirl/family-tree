@@ -6,6 +6,7 @@ import { parseJsonTree } from './json';
 import { extractText, isPng } from './png';
 import { cleanImportedTree, normalizeTables, type NormalizeContext, type NormalizeResult, type SourceTables } from './normalize';
 import { readXlsx } from './xlsx';
+import { t } from '../i18n';
 
 export interface ImportFile {
   name: string;
@@ -80,8 +81,8 @@ function unknownTablesWarning(names: string[], kind: 'sheet' | 'file'): Issue[] 
     location: { source: name },
     message:
       kind === 'sheet'
-        ? `Sheet "${name}" tidak dikenali dan diabaikan. Nama sheet yang dipakai: Orang, Relasi, Meta, Posisi.`
-        : `File "${name}" tidak dikenali dan diabaikan. Nama file yang dipakai: orang.csv, relasi.csv, meta.csv, posisi.csv.`,
+        ? t('imp.unknownSheet', { name })
+        : t('imp.unknownFile', { name }),
   }));
 }
 
@@ -102,7 +103,7 @@ export async function importFiles(files: ImportFile[], options: ImportOptions): 
   const format = detectFormat(files);
   const sourceName = files.length === 1 ? files[0]!.name : `${files.length} file`;
   const ctx: NormalizeContext = {
-    fallbackTitle: files.length === 1 ? baseName(files[0]!.name) : 'Pohon impor',
+    fallbackTitle: files.length === 1 ? baseName(files[0]!.name) : t('imp.fallbackTitle'),
     now: options.now,
     appVersion: options.appVersion,
   };
@@ -113,8 +114,8 @@ export async function importFiles(files: ImportFile[], options: ImportOptions): 
       location: { source: sourceName },
       message:
         files.length > 1
-          ? 'Beberapa file hanya bisa diimpor bila semuanya CSV (orang.csv, relasi.csv, …). Pilih satu file untuk format lain.'
-          : 'Format file tidak didukung. Gunakan file .xlsx, .zip (CSV), .csv, .json, atau .png (bisa diimpor ulang) hasil ekspor Silsilah.',
+          ? t('imp.multiNotCsv')
+          : t('imp.unsupported'),
     });
   }
 
@@ -143,7 +144,7 @@ export async function importFiles(files: ImportFile[], options: ImportOptions): 
             return failure('csv', sourceName, {
               code: 'table-missing',
               location: { source: sourceName },
-              message: 'File ZIP tidak berisi file CSV. Gunakan ZIP hasil ekspor Silsilah (orang.csv, relasi.csv, …).',
+              message: t('imp.zipNoCsv'),
             });
           }
         } else {
@@ -160,7 +161,7 @@ export async function importFiles(files: ImportFile[], options: ImportOptions): 
             code: 'file-unsupported',
             location: { source: sourceName },
             message:
-              'Gambar PNG ini tidak berisi data pohon. Hanya PNG yang diekspor dengan pilihan "PNG (bisa diimpor ulang)" yang dapat diimpor; gunakan file tersebut atau file .xlsx/.json.',
+              t('imp.pngNoData'),
           });
         }
         return report('png', sourceName, parseJsonTree(embedded, files[0]!.name));
@@ -171,7 +172,7 @@ export async function importFiles(files: ImportFile[], options: ImportOptions): 
     return failure(format, sourceName, {
       code: 'file-unreadable',
       location: { source: sourceName },
-      message: 'File tidak dapat dibaca; mungkin rusak atau bukan file yang diharapkan. Coba ekspor ulang file tersebut.',
+      message: t('imp.unreadable'),
     });
   }
 }

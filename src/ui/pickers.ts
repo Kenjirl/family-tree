@@ -3,6 +3,7 @@ import { clanChoices, groupByClan } from '../model/clans';
 import type { Candidate } from '../model/relatives';
 import type { FamilyTree } from '../model/types';
 import { createCombobox, type ComboGroup, type ComboOption, type Combobox } from './combobox';
+import { t } from '../i18n';
 
 export interface ClanFieldOptions {
   onChange?: (clan: string | null) => void;
@@ -15,19 +16,19 @@ export interface ClanFieldOptions {
 /** Marga input: last used marga first (green), the rest A–Z, or type a new one. */
 export function clanField(tree: () => FamilyTree, value: string | undefined, options: ClanFieldOptions = {}): Combobox {
   return createCombobox({
-    label: 'Marga',
-    placeholder: 'Pilih atau ketik marga',
+    label: t('clan.label'),
+    placeholder: t('clan.placeholder'),
     value: value ?? null,
     allowCustom: !options.filter,
-    customLabel: (text) => `Tambah marga baru “${text}”`,
-    emptyText: options.filter ? 'Tidak ada marga yang cocok.' : 'Belum ada marga. Ketik untuk menambah.',
+    customLabel: (text) => t('clan.addNew', { text }),
+    emptyText: t(options.filter ? 'clan.noMatch' : 'clan.none'),
     onChange: options.onChange,
     getGroups: () => {
       const { recent, others } = clanChoices(tree(), options.pending?.() ?? []);
       const option = (clan: string): ComboOption => ({ value: clan, label: clan });
       const groups: ComboGroup[] = [];
-      if (recent) groups.push({ label: 'Terakhir dipakai', recommended: true, options: [option(recent)] });
-      if (others.length > 0) groups.push({ label: 'Semua marga', options: others.map(option) });
+      if (recent) groups.push({ label: t('clan.recent'), recommended: true, options: [option(recent)] });
+      if (others.length > 0) groups.push({ label: t('clan.all'), options: others.map(option) });
       return groups;
     },
   });
@@ -41,9 +42,9 @@ export function personField(
   onChange?: (id: string | null) => void,
 ): Combobox {
   return createCombobox({
-    label: 'Pilih orang',
-    placeholder: 'Ketik nama untuk mencari',
-    emptyText: 'Tidak ada orang yang cocok.',
+    label: t('person.pick'),
+    placeholder: t('person.pickPlaceholder'),
+    emptyText: t('person.noMatch'),
     onChange,
     getGroups: () => {
       const byId = new Map(tree().persons.map((p) => [p.id, p]));
@@ -61,8 +62,8 @@ export function personField(
       const selectedClan = clan() ?? undefined;
       const { same, others } = groupByClan(items, selectedClan);
       const groups: ComboGroup[] = [];
-      if (same.length > 0) groups.push({ label: `Marga ${selectedClan}`, recommended: true, options: same.map(option) });
-      groups.push({ label: same.length > 0 ? 'Lainnya' : 'Semua orang', options: others.map(option) });
+      if (same.length > 0) groups.push({ label: t('clan.badgeTitle', { clan: selectedClan ?? '' }), recommended: true, options: same.map(option) });
+      groups.push({ label: t(same.length > 0 ? 'person.groupOthers' : 'person.groupAll'), options: others.map(option) });
       return groups;
     },
   });

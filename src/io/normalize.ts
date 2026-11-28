@@ -12,6 +12,7 @@ import {
   type TableKind,
 } from './columns';
 import { CURRENT_FORMAT_VERSION } from './migrate';
+import { t } from '../i18n';
 
 export type Cell = string | number | boolean | Date | null | undefined;
 
@@ -98,7 +99,7 @@ function requireColumns(
     errors.push({
       code: 'column-missing',
       location: { source: table.source, row: parsed.headerRow },
-      message: `Kolom "${name}" tidak ditemukan di header ${table.source}. Tambahkan kolom ini di baris judul kolom.`,
+      message: t('imp.columnMissing', { name, source: table.source }),
     });
   }
   return missing.length === 0;
@@ -126,7 +127,7 @@ export function normalizeTables(tables: SourceTables, ctx: NormalizeContext): No
     errors.push({
       code: 'format-unknown',
       location: metaLoc,
-      message: `Format "${format}" tidak dikenali. File ini bukan ekspor Silsilah; kunci format harus "silsilah".`,
+      message: t('imp.metaFormat', { format }),
     });
   }
   const versionText = meta.get('format_version');
@@ -136,13 +137,13 @@ export function normalizeTables(tables: SourceTables, ctx: NormalizeContext): No
       errors.push({
         code: 'format-unknown',
         location: metaLoc,
-        message: `format_version "${versionText}" tidak dikenali. Gunakan angka versi dari file ekspor asli.`,
+        message: t('imp.metaVersion', { version: versionText }),
       });
     } else if (version > CURRENT_FORMAT_VERSION) {
       errors.push({
         code: 'format-newer',
         location: metaLoc,
-        message: `File dibuat dengan versi Silsilah yang lebih baru (format ${version}). Perbarui aplikasi untuk membukanya.`,
+        message: t('imp.versionNewer', { version }),
       });
     }
   }
@@ -154,7 +155,7 @@ export function normalizeTables(tables: SourceTables, ctx: NormalizeContext): No
     errors.push({
       code: 'table-missing',
       message:
-        'Tidak ditemukan sheet/file "Orang" yang berisi data. Pastikan ada sheet Orang (XLSX) atau orang.csv dengan kolom id dan nama.',
+        t('imp.noPersons'),
     });
   } else if (requireColumns(personsTable, parsedPersons, ['id', 'nama'], errors)) {
     const { columns } = parsedPersons;
@@ -184,7 +185,7 @@ export function normalizeTables(tables: SourceTables, ctx: NormalizeContext): No
     if (errors.length === 0) {
       warnings.push({
         code: 'table-missing',
-        message: 'Tidak ditemukan sheet/file "Relasi"; orang diimpor tanpa relasi.',
+        message: t('imp.noRelations'),
       });
     }
   } else if (requireColumns(relationsTable, parsedRelations, ['jenis', 'dari', 'ke'], errors)) {
@@ -250,7 +251,6 @@ export function normalizeTables(tables: SourceTables, ctx: NormalizeContext): No
   return { tree, locations, errors, warnings };
 }
 
-const DATE_LABEL = { birthDate: 'Tanggal lahir', deathDate: 'Tanggal wafat' } as const;
 
 // Repairs what validation only warned about (bad gender/date, duplicates, stray positions).
 export function cleanImportedTree(tree: FamilyTree): FamilyTree {
@@ -263,7 +263,7 @@ export function cleanImportedTree(tree: FamilyTree): FamilyTree {
       const value = p[field]?.trim();
       if (!value) continue;
       if (isPartialDate(value)) out[field] = value;
-      else notes.push(`${DATE_LABEL[field]} asli: ${value}`);
+      else notes.push(t(field === 'birthDate' ? 'imp.originalBirth' : 'imp.originalDeath', { value }));
     }
     if (notes.length > 0) out.notes = notes.join('\n');
     return out;

@@ -7,12 +7,14 @@ import { icon, type IconName } from './icons';
 import { makeDropdown } from './menu';
 import { isDesktop, onViewportChange } from './viewport';
 import { toast } from './toast';
+import { getLang, t, type Lang } from '../i18n';
 
 export interface ToolbarHandlers {
   onNew: () => void;
   onImport: () => void;
   onExport: (format: ExportFormat) => void;
   onTidy: () => void;
+  onLanguage: () => void;
 }
 
 const divider = () => h('span', { class: 'mx-1 hidden h-6 w-px bg-stone-200 sm:block', attrs: { 'aria-hidden': 'true' } });
@@ -31,18 +33,18 @@ export function createToolbar(ctx: AppContext, handlers: ToolbarHandlers): HTMLE
     'header',
     {
       class: 'relative z-20 flex h-14 shrink-0 items-center gap-1 border-b border-stone-200 bg-white px-3',
-      attrs: { role: 'toolbar', 'aria-label': 'Toolbar utama' },
+      attrs: { role: 'toolbar', 'aria-label': t('toolbar.label') },
     },
-    paneToggle(ctx, 'left', 'daftar orang'),
+    paneToggle(ctx, 'left', t('toolbar.paneList')),
     createTitle(ctx),
     h(
       'div',
       { class: 'hidden items-center gap-1 md:flex' },
       divider(),
-      toolButton('Baru', 'filePlus', handlers.onNew, 'Pohon baru'),
-      toolButton('Impor', 'upload', handlers.onImport, 'Impor file (.xlsx, .zip, .csv, .json, .png)'),
+      toolButton(t('toolbar.new'), 'filePlus', handlers.onNew, t('toolbar.newTitle')),
+      toolButton(t('toolbar.import'), 'upload', handlers.onImport, t('toolbar.importTitle')),
       createExportMenu(ctx, handlers.onExport),
-      toolButton('Rapikan', 'layout', handlers.onTidy, 'Susun ulang tata letak otomatis'),
+      toolButton(t('toolbar.tidy'), 'layout', handlers.onTidy, t('toolbar.tidyTitle')),
       divider(),
     ),
     historyButton(ctx, 'undo'),
@@ -52,7 +54,8 @@ export function createToolbar(ctx: AppContext, handlers: ToolbarHandlers): HTMLE
     h('div', { class: 'flex-1' }),
     createDirtyIndicator(ctx),
     createMobileMenu(ctx, handlers),
-    paneToggle(ctx, 'right', 'panel detail'),
+    createLangToggle(handlers.onLanguage),
+    paneToggle(ctx, 'right', t('toolbar.panePanel')),
   );
 }
 
@@ -60,7 +63,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
 
 function historyButton(ctx: AppContext, action: 'undo' | 'redo'): HTMLElement {
   const mod = IS_MAC ? '⌘' : 'Ctrl+';
-  const label = action === 'undo' ? `Urungkan (${mod}Z)` : `Ulangi (${mod}${IS_MAC ? '⇧' : 'Shift+'}Z)`;
+  const label = action === 'undo' ? t('toolbar.undo', { keys: `${mod}Z` }) : t('toolbar.redo', { keys: `${mod}${IS_MAC ? '⇧' : 'Shift+'}Z` });
   const button = h(
     'button',
     {
@@ -93,7 +96,7 @@ function paneToggle(ctx: AppContext, side: 'left' | 'right', name: string): HTML
   button.innerHTML = svg;
   const render = () => {
     const open = isDesktop() ? state.value : ctx.drawer.value === side;
-    const label = `${open ? 'Tutup' : 'Buka'} ${name}`;
+    const label = t(open ? 'toolbar.closePane' : 'toolbar.openPane', { name });
     button.setAttribute('aria-label', label);
     button.setAttribute('title', label);
     button.setAttribute('aria-pressed', String(open));
@@ -118,10 +121,8 @@ function createDirtyIndicator(ctx: AppContext): HTMLElement {
   const render = () => {
     const dirty = ctx.store.dirtySinceExport;
     mark.replaceChildren(dirty ? h('span', { class: 'size-1.5 rounded-full bg-amber-500' }) : icon('check', 13));
-    label.textContent = dirty ? 'Belum diekspor' : 'Sudah diekspor';
-    root.title = dirty
-      ? 'Ada perubahan yang belum diekspor. Data tersimpan otomatis di browser ini, tetapi ekspor ke file agar aman.'
-      : 'Semua perubahan sudah diekspor.';
+    label.textContent = t(dirty ? 'dirty.yes' : 'dirty.no');
+    root.title = t(dirty ? 'dirty.yesTitle' : 'dirty.noTitle');
     root.setAttribute('aria-label', label.textContent);
     root.classList.toggle('bg-amber-50', dirty);
     root.classList.toggle('text-amber-800', dirty);
@@ -173,10 +174,10 @@ const menuSeparator = () => h('div', { class: 'mx-1 my-1.5 border-t border-stone
 function exportItems(onPick: (format: ExportFormat) => void): Node[] {
   const item = (format: ExportFormat, label: string) => menuItem(label, FORMAT_ICONS[format], () => onPick(format));
   return [
-    groupLabel('Ekspor data · bisa diimpor ulang'),
+    groupLabel(t('export.dataGroup')),
     ...(Object.entries(DATA_FORMAT_LABELS) as [ExportFormat, string][]).map(([f, l]) => item(f, l)),
     menuSeparator(),
-    groupLabel('Ekspor gambar · tanpa highlight'),
+    groupLabel(t('export.imageGroup')),
     ...(Object.entries(IMAGE_FORMAT_LABELS) as [ExportFormat, string][]).map(([f, l]) => item(f, l)),
   ];
 }
@@ -184,16 +185,16 @@ function exportItems(onPick: (format: ExportFormat) => void): Node[] {
 function createExportMenu(ctx: AppContext, onExport: (format: ExportFormat) => void): HTMLElement {
   const trigger = h(
     'button',
-    { class: cls.ghost, attrs: { type: 'button', title: 'Ekspor ke file' } },
+    { class: cls.ghost, attrs: { type: 'button', title: t('export.title') } },
     icon('download', 16),
-    h('span', { class: 'hidden xl:inline' }, 'Ekspor'),
+    h('span', { class: 'hidden xl:inline' }, t('export.button')),
     icon('chevronDown', 14, 'text-stone-400'),
   );
   const menu = menuPanel('left', ...exportItems((format) => {
     dropdown.close();
     onExport(format);
   }));
-  menu.setAttribute('aria-label', 'Format ekspor');
+  menu.setAttribute('aria-label', t('export.menuLabel'));
   const root = h('div', { class: 'relative' }, trigger, menu);
   const dropdown = makeDropdown(root, trigger, menu);
 
@@ -206,7 +207,7 @@ function createExportMenu(ctx: AppContext, onExport: (format: ExportFormat) => v
 function createMobileMenu(ctx: AppContext, handlers: ToolbarHandlers): HTMLElement {
   const trigger = h(
     'button',
-    { class: cls.iconButton, attrs: { type: 'button', 'aria-label': 'Menu', title: 'Menu' } },
+    { class: cls.iconButton, attrs: { type: 'button', 'aria-label': t('menu.label'), title: t('menu.label') } },
     icon('more', 18),
   );
   const run = (action: () => void) => () => {
@@ -223,7 +224,7 @@ function createMobileMenu(ctx: AppContext, handlers: ToolbarHandlers): HTMLEleme
       on: { click: () => ctx.includeSpouses.set(!ctx.includeSpouses.value) },
     },
     icon('heart', 16, 'text-stone-400'),
-    'Sertakan pasangan',
+    t('spouse.toggle'),
     spouseCheck,
   );
   const renderSpouse = (on: boolean) => {
@@ -239,13 +240,13 @@ function createMobileMenu(ctx: AppContext, handlers: ToolbarHandlers): HTMLEleme
   }));
   const menu = menuPanel(
     'right',
-    menuItem('Pohon baru', 'filePlus', run(handlers.onNew)),
-    menuItem('Impor file', 'upload', run(handlers.onImport)),
-    menuItem('Rapikan tata letak', 'layout', run(handlers.onTidy)),
+    menuItem(t('toolbar.newTitle'), 'filePlus', run(handlers.onNew)),
+    menuItem(t('menu.importFile'), 'upload', run(handlers.onImport)),
+    menuItem(t('menu.tidy'), 'layout', run(handlers.onTidy)),
     spouseItem,
     exportGroup,
   );
-  menu.setAttribute('aria-label', 'Menu aksi');
+  menu.setAttribute('aria-label', t('menu.actions'));
   const root = h('div', { class: 'relative md:hidden' }, trigger, menu);
   const dropdown = makeDropdown(root, trigger, menu);
   const render = () => exportGroup.classList.toggle('hidden', ctx.store.tree.persons.length === 0);
@@ -263,7 +264,7 @@ function createSpouseToggle(ctx: AppContext): HTMLElement {
     {
       class:
         'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50',
-      attrs: { type: 'button', role: 'switch', 'aria-label': 'Sertakan pasangan (ipar/menantu) saat menyorot keluarga' },
+      attrs: { type: 'button', role: 'switch', 'aria-label': t('spouse.toggleAria') },
       on: { click: () => ctx.includeSpouses.set(!ctx.includeSpouses.value) },
     },
     knob,
@@ -280,10 +281,10 @@ function createSpouseToggle(ctx: AppContext): HTMLElement {
     'label',
     {
       class: 'ml-1 hidden cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-sm text-stone-600 select-none hover:text-stone-900 lg:flex',
-      attrs: { title: 'Saat seseorang dipilih, ikut sorot pasangan setiap anggota keluarganya (ipar/menantu)' },
+      attrs: { title: t('spouse.toggleTitle') },
     },
     track,
-    h('span', { class: 'whitespace-nowrap' }, 'Sertakan pasangan'),
+    h('span', { class: 'whitespace-nowrap' }, t('spouse.toggle')),
   );
 }
 
@@ -295,7 +296,7 @@ function createTitle(ctx: AppContext): HTMLElement {
     {
       class:
         'group flex max-w-[10rem] min-w-0 items-center sm:max-w-[16rem] gap-1.5 rounded-lg px-2 py-1 text-[15px] font-semibold text-stone-900 transition-colors hover:bg-stone-100',
-      attrs: { type: 'button', title: 'Ubah judul pohon', 'aria-label': 'Ubah judul pohon' },
+      attrs: { type: 'button', title: t('title.edit'), 'aria-label': t('title.edit') },
       on: { click: () => startEdit() },
     },
     text,
@@ -303,7 +304,7 @@ function createTitle(ctx: AppContext): HTMLElement {
   );
   const input = h('input', {
     class: 'w-64 rounded-lg border border-brand-600 px-2 py-1 text-[15px] font-semibold ring-3 ring-brand-500/20 focus:outline-none',
-    attrs: { type: 'text', 'aria-label': 'Judul pohon' },
+    attrs: { type: 'text', 'aria-label': t('title.label') },
   });
   const wrapper = h('div', { class: 'flex min-w-0 items-center' }, display);
 
@@ -337,4 +338,25 @@ function createTitle(ctx: AppContext): HTMLElement {
   ctx.store.subscribe(render);
   render();
   return wrapper;
+}
+
+function createLangToggle(onSwitch: () => void): HTMLElement {
+  const option = (lang: Lang, text: string, name: string) => {
+    const active = getLang() === lang;
+    return h(
+      'button',
+      {
+        class: `rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors ${active ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-900'}`,
+        attrs: { type: 'button', lang, title: name, 'aria-label': name, 'aria-pressed': String(active) },
+        on: { click: () => !active && onSwitch() },
+      },
+      text,
+    );
+  };
+  return h(
+    'div',
+    { class: 'mr-1 flex shrink-0 items-center rounded-full bg-stone-100 p-0.5', attrs: { role: 'group', 'aria-label': t('lang.label') } },
+    option('en', 'EN', 'English'),
+    option('id', 'ID', 'Bahasa Indonesia'),
+  );
 }
